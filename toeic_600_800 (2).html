@@ -1,0 +1,2957 @@
+<!DOCTYPE html>
+<html lang="ja" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TOEIC単語" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Inter,sans-serif' font-weight='800' font-size='56'%3ET8%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%234f46e5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Inter,sans-serif' font-weight='800' font-size='56'%3ET8%3C/text%3E%3C/svg%3E" />
+  <!-- カスタムアイコンを使う場合は上の行を <link rel="apple-touch-icon" href="icon.png" /> に差し替えてください -->
+  <title>TOEIC 600→800 セルフジャッジ英単語</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* カスタムユーティリティ：タップハイライト抑制・スムーズなアニメーション */
+    * { -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior-y: none; }
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .red-sheet-hidden {
+      color: transparent !important;
+      background-color: rgba(244, 63, 94, 0.16);
+      border-radius: 0.375rem;
+      user-select: none;
+    }
+    .dark .red-sheet-hidden {
+      background-color: rgba(244, 63, 94, 0.25);
+    }
+
+    /* クイズ画面：スマホ1画面（Safariツールバー表示時含む）に確実に収める専用レイアウト */
+    body.in-quiz {
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+    body.in-quiz #app {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+    }
+    body.in-quiz #mainHeader {
+      display: none;
+    }
+    body.in-quiz #mainView {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding-top: 10px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+    .quiz-shell {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .quiz-card-area {
+      flex: 1;
+      min-height: 150px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px;
+    }
+    .quiz-word-text {
+      font-size: clamp(1.75rem, 7vw, 2.75rem);
+      line-height: 1.15;
+    }
+    .quiz-footer {
+      flex-shrink: 0;
+      margin-top: 10px;
+    }
+    @media (max-height: 700px) {
+      .quiz-card-area {
+        padding: 16px;
+      }
+      .quiz-word-text {
+        font-size: clamp(1.6rem, 6.5vw, 2.25rem);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- メインコンテナ（スマホ片手操作最適化・PC中央カラム最大720px） -->
+  <div id="app" class="max-w-[720px] mx-auto min-h-screen flex flex-col relative pb-20">
+    <!-- ヘッダー（スマホ幅でも折り返さない設計） -->
+    <header id="mainHeader" class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <button id="headerHomeBtn" class="flex items-center gap-2 text-left group min-w-0 shrink">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm group-hover:bg-indigo-500 transition shrink-0">
+          T8
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight whitespace-nowrap">TOEIC セルフジャッジ</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight whitespace-nowrap">
+            <span class="sm:hidden">600 → 800+</span>
+            <span class="hidden sm:inline">600 → 800+ 高速周回単語帳</span>
+          </p>
+        </div>
+      </button>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="openManageBtn" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
+          <span class="sm:hidden">＋ 管理</span>
+          <span class="hidden sm:inline">＋ 単語追加・管理</span>
+        </button>
+        <button id="themeToggleBtn" aria-label="テーマ切替" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition shrink-0">
+          <span id="themeIcon" class="text-sm">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- メインビュー描画領域 -->
+    <main id="mainView" class="flex-1 px-4 py-4 fade-in"></main>
+  </div>
+
+  <!-- クイズ設定モーダル -->
+  <div id="quizConfigModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-bold">クイズ設定</h2>
+          <p id="quizConfigTargetLabel" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button onclick="closeQuizConfig()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- 問題数選択 -->
+      <div class="mb-5">
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">出題数</label>
+        <div class="grid grid-cols-4 gap-2 mb-2" id="quizCountPresets">
+          <button type="button" data-count="10" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border transition">10問</button>
+          <button type="button" data-count="20" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border transition">20問</button>
+          <button type="button" data-count="30" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border transition">30問</button>
+          <button type="button" data-count="50" class="quiz-count-btn py-2 rounded-xl text-sm font-bold border transition">50問</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-500 dark:text-slate-400">任意の数:</span>
+          <input id="quizCustomCount" type="number" min="1" max="2000" class="w-24 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <span class="text-xs text-slate-500 dark:text-slate-400">問</span>
+        </div>
+      </div>
+
+      <!-- 出題モード・対象ステータス -->
+      <div class="mb-5">
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">出題対象</label>
+        <div class="space-y-2">
+          <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <input type="radio" name="quizFilterMode" value="smart" class="mt-1 accent-indigo-600" checked />
+            <div>
+              <div class="text-sm font-bold">おまかせ（忘却曲線・重み付け）</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">× ＞ △ ＞ 未学習を優先し、〇は復習時期が来た単語だけ出題します。</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <input type="radio" name="quizFilterMode" value="custom" class="mt-1 accent-indigo-600" />
+            <div class="w-full">
+              <div class="text-sm font-bold mb-2">ステータスを指定して出題</div>
+              <div class="flex flex-wrap gap-2" id="quizStatusCheckboxes">
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" value="unseen" class="quiz-status-cb accent-slate-600" checked /> 未学習
+                </label>
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" value="x" class="quiz-status-cb accent-rose-600" checked /> × 分からない
+                </label>
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" value="tri" class="quiz-status-cb accent-amber-600" checked /> △ 惜しい
+                </label>
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" value="maru" class="quiz-status-cb accent-emerald-600" /> 〇 完璧
+                </label>
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" value="recovered" class="quiz-status-cb accent-teal-600" /> 復習上がり(×→〇・△→〇)
+                </label>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 表面フレーズ表示設定 -->
+      <div class="mb-6 flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/70">
+        <div>
+          <div class="text-sm font-semibold">表面にも英語フレーズを表示</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">OFFにすると単語の瞬発力を鍛えられます</div>
+        </div>
+        <input id="showFrontPhraseToggle" type="checkbox" class="w-5 h-5 accent-indigo-600 cursor-pointer" />
+      </div>
+
+      <button id="startQuizConfirmBtn" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-base shadow-md transition">
+        クイズを開始する
+      </button>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル（confirm()の代替） -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <h3 id="confirmModalTitle" class="text-base font-bold mb-2">確認</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-5"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">キャンセル</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 単語編集モーダル -->
+  <div id="editWordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">単語を編集</h3>
+        <button onclick="closeEditWordModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <form id="editWordForm" class="space-y-3">
+        <input type="hidden" id="editWordId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">英単語 *</label>
+          <input id="editWordEn" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">品詞</label>
+            <select id="editWordPos" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="名">名</option>
+              <option value="動">動</option>
+              <option value="形">形</option>
+              <option value="副">副</option>
+              <option value="前">前</option>
+              <option value="接">接</option>
+              <option value="他">他</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 mb-1">日本語訳 *</label>
+            <input id="editWordJa" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">英語フレーズ（任意）</label>
+          <input id="editWordPhraseEn" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">フレーズ日本語訳（任意）</label>
+          <input id="editWordPhraseJa" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditWordModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800">キャンセル</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 内蔵TOEIC頻出1,000語データ（10ユニット × 各100語、重複なし・頻度重視で再構成）
+    // 形式: word|pos|meaning|phraseEn|phraseJa
+    // =========================================================================
+    const BUILTIN_UNITS = [
+      { id: 'u1', name: 'Unit 1：〜600点 超頻出コア', level: '〜600点', desc: '本番で最頻出の基礎動詞・名詞（100語）' },
+      { id: 'u2', name: 'Unit 2：600点 オフィス・採用・組織', level: '600点', desc: '社内業務・採用・組織運営の基本語（100語）' },
+      { id: 'u3', name: 'Unit 3：650点 実務・出張・サービス', level: '650点', desc: '連絡・出張・売買・顧客対応の定番語（100語）' },
+      { id: 'u4', name: 'Unit 4：730点 契約・財務・法務・人事', level: '730点', desc: '経理・契約・規制・人事評価の頻出語（100語）' },
+      { id: 'u5', name: 'Unit 5：730点 製造・物流・IT・広報', level: '730点', desc: '流通・製造・IT・広告・出版の実務語（100語）' },
+      { id: 'u6', name: 'Unit 6：生活・施設・不動産・交通・医療', level: '頻出テーマ', desc: '不動産・設備・交通・旅行・医療・飲食（100語）' },
+      { id: 'u7', name: 'Unit 7：Part 5 前置詞・接続詞・副詞', level: 'Part 5必須', desc: '空欄補充で直接スコアに効く機能語・頻出副詞（100語）' },
+      { id: 'u8', name: 'Unit 8：Part 1 情景・店舗・美術・催事', level: 'Part 1/3/4', desc: '写真描写の動作・モノ、店舗・催事の頻出語（100語）' },
+      { id: 'u9', name: 'Unit 9：800点 実践・抽象語・言い換え', level: '800点', desc: 'Part 5/6/7で差がつく抽象語・言い換え（100語）' },
+      { id: 'u10', name: 'Unit 10：800〜860点超 高頻度・上級語', level: '800点超', desc: '低頻度語を排除した本番頻出の上級重要語（100語）' },
+    ];
+
+    const RAW_WORD_DATA = {
+      u1: `
+confirm|動|確認する|confirm a reservation|予約を確認する
+accept|動|受け入れる、承諾する|accept credit cards|クレジットカードを受け付ける
+access|動|利用する、アクセスする|access the online portal|オンライン窓口にアクセスする
+account|名|口座、アカウント、取引先|open a corporate account|法人口座を開設する
+affect|動|影響を与える|affect future sales|将来の売上に影響を与える
+allow|動|許可する|allow flexible hours|柔軟な勤務時間を認める
+amount|名|金額、量|the total amount due|支払総額
+announce|動|発表する|announce a new policy|新方針を発表する
+announcement|名|発表、アナウンス|make an announcement|発表を行う
+apply|動|応募する、申し込む、適用する|apply for the position|その職に応募する
+application|名|応募、申請書、アプリ|submit an application form|申請書を提出する
+approve|動|承認する|approve the proposal|提案を承認する
+arrange|動|手配する|arrange transportation|交通手段を手配する
+article|名|記事、品物|read a magazine article|雑誌の記事を読む
+assist|動|手伝う、支援する|assist customers|顧客に対応する
+attach|動|添付する|attach a file|ファイルを添付する
+attend|動|出席する|attend a conference|会議に出席する
+available|形|利用可能な、都合がつく|be available for a meeting|会議に出席できる
+award|動|授与する|award a contract|契約を授与する
+balance|名|残高、均衡|check your account balance|口座残高を確認する
+bill|名|請求書、紙幣|pay the monthly bill|毎月の請求書を払う
+board|名|取締役会、委員会|the board of directors|取締役会
+book|動|予約する|book a single room|シングルルームを予約する
+budget|名|予算|within the budget|予算内で
+cancel|動|取り消す|cancel an appointment|予約を取り消す
+charge|動|請求する、充電する|charge a handling fee|手数料を請求する
+claim|動|主張する、請求する|claim a tax refund|税金還付を請求する
+client|名|顧客、取引先|meet with a client|顧客と面談する
+collect|動|集める、回収する|collect customer data|顧客データを収集する
+committee|名|委員会|the planning committee|企画委員会
+complete|動|完了する、記入する|complete the survey|アンケートに記入する
+concern|名|懸念、関心事|express a concern|懸念を表明する
+condition|名|条件、状態|in excellent condition|非常に良好な状態で
+conference|名|会議|attend a conference|会議に出席する
+consider|動|検討する、みなす|consider the offer|提案を検討する
+contact|動|連絡する|contact customer service|顧客窓口に連絡する
+contain|動|含む、収容する|contain useful tips|役立つコツを含んでいる
+contract|名|契約、契約書|sign a contract|契約書に署名する
+correct|動|訂正する|correct the billing error|請求ミスを訂正する
+cover|動|含む、対象とする、負担する|cover travel costs|出張費を負担する
+credit|名|信用、返金処理、単位|issue a store credit|店舗の返金クレジットを発行する
+damage|名|損害、破損|inspect for shipping damage|配送破損がないか確認する
+deadline|名|締め切り|meet the deadline|締め切りに間に合う
+decrease|動|減少する、減らす|decrease energy use|エネルギー使用量を減らす
+deliver|動|配達する|deliver on time|時間通りに配達する
+delivery|名|配達、納品|free delivery service|無料配達サービス
+demand|名|需要、要求|high demand for seats|座席の高い需要
+department|名|部署、部門|the sales department|営業部
+discount|名|割引|offer a 20% discount|20%割引を提供する
+document|名|書類、文書|review the document|書類を確認する
+employee|名|従業員|a full-time employee|正社員
+enclose|動|同封する|enclose a prepaid envelope|切手貼付済みの封筒を同封する
+forward|動|転送する|forward an e-mail|メールを転送する
+hire|動|雇う|hire additional staff|追加スタッフを雇う
+improve|動|改善する|improve efficiency|効率を改善する
+increase|動|増加する、増やす|increase annual sales|年間売上を増やす
+inform|動|知らせる|inform clients of the change|顧客に変更を知らせる
+inquiry|名|問い合わせ|respond to an inquiry|問い合わせに回答する
+inspect|動|検査する|inspect the facility|施設を検査する
+install|動|設置する、導入する|install new software|新しいソフトを入れる
+invoice|名|請求書|issue an invoice|請求書を発行する
+issue|動|発行する|issue a formal receipt|正式な領収書を発行する
+maintain|動|維持する、保守する|maintain high quality|高品質を維持する
+manager|名|部長、責任者|report to the manager|部長に報告する
+notice|名|通知、お知らせ|until further notice|追って通知があるまで
+notify|動|通知する|notify us in advance|事前に私たちに通知する
+offer|動|提供する、申し出る|offer a discount|割引を提供する
+order|動|注文する|order a replacement part|交換部品を注文する
+overdue|形|期限を過ぎた|an overdue payment|支払期限を過ぎた支払い
+payment|名|支払い|make a payment|支払いをする
+personnel|名|人事部、全職員|contact the personnel office|人事課に連絡する
+postpone|動|延期する|postpone the meeting|会議を延期する
+project|名|事業、プロジェクト|lead a new project|新プロジェクトを率いる
+promote|動|昇進させる、販促する|promote a new product|新製品を宣伝する
+provide|動|提供する|provide customer support|顧客サポートを提供する
+purchase|動|購入する|purchase office supplies|事務用品を購入する
+receipt|名|領収書|keep the receipt|領収書を保管する
+receive|動|受け取る|receive a confirmation mail|確認メールを受け取る
+recommend|動|勧める、推薦する|recommend a hotel|ホテルを勧める
+reduce|動|減らす、削減する|reduce operating costs|運営費を削減する
+refund|名|返金|request a full refund|全額返金を求める
+register|動|登録する|register online|オンラインで登録する
+remind|動|念押しする、思い出させる|remind staff of the deadline|社員に締め切りを念押しする
+repair|動|修理する|repair the copy machine|コピー機を修理する
+replace|動|交換する、取り替える|replace the broken part|壊れた部品を交換する
+representative|名|担当者、営業員|a sales representative|営業担当者
+request|名|依頼、要請|submit a request|依頼を提出する
+require|動|必要とする、要求する|require a signature|署名を必要とする
+reschedule|動|予定を変更する|reschedule the flight|フライトの予定を変更する
+reservation|名|予約|confirm your reservation|予約を確定する
+reserve|動|予約する|reserve a conference room|会議室を予約する
+respond|動|返答する|respond by Friday|金曜日までに返答する
+response|名|返答、対応|a prompt response|迅速な返答
+schedule|名|予定、スケジュール|ahead of schedule|予定より早く
+ship|動|発送する|ship the package|荷物を発送する
+shipment|名|発送、積み荷|track a shipment|発送物を追跡する
+submit|動|提出する|submit a report|報告書を提出する
+suggest|動|提案する|suggest an alternative|代替案を提案する
+upcoming|形|今度の、まもなくの|the upcoming trade show|今度の展示会
+update|動|更新する|update the database|データベースを更新する
+      `,
+      u2: `
+additional|形|追加の|at no additional cost|追加料金なしで
+agenda|名|議題|the first item on the agenda|最初の議題
+annual|形|年次の、毎年の|an annual report|年次報告書
+applicant|名|応募者|interview an applicant|応募者を面接する
+branch|名|支店、支社|open a new branch|新支店を開設する
+candidate|名|候補者|the ideal candidate|理想的な候補者
+career|名|経歴、職業|advance your career|キャリアを前進させる
+colleague|名|同僚|discuss with colleagues|同僚と話し合う
+convenient|形|便利な|a convenient location|便利な立地
+current|形|現在の|the current address|現住所
+currently|副|現在|currently unavailable|現在利用できない
+device|名|装置、機器|a handheld electronic device|携帯電子機器
+directly|副|直接に|contact me directly|私に直接連絡する
+director|名|取締役、責任者|the marketing director|マーケティング部長
+duty|名|職務、義務、関税|perform daily duties|日常業務を遂行する
+effective|形|効果的な|an effective strategy|効果的な戦略
+efficient|形|効率的な|an efficient system|効率的なシステム
+employ|動|雇用する|employ over 200 workers|200人以上の社員を雇用する
+employer|名|雇用主|a fair employer|公正な雇用主
+employment|名|雇用|seek full-time employment|常勤雇用を求める
+equipment|名|機器、設備|office equipment|事務機器
+exchange|動|交換する、両替する|exchange defective goods|不良品を交換する
+executive|名|役員、幹部|senior executives|上級役員
+expand|動|拡大する|expand our business|事業を拡大する
+expect|動|見込む、期待する|expect strong attendance|多数の参加を見込む
+experienced|形|経験豊富な|an experienced engineer|経験豊富な技術者
+expert|名|専門家|consult an industry expert|業界の専門家に相談する
+extra|形|追加の、余分の|no extra charge|追加料金なし
+facility|名|施設|a modern fitness facility|最新のフィットネス施設
+factory|名|工場|visit the main factory|主工場を視察する
+fail|動|失敗する、〜し損なう|fail to meet the target|目標を達成し損なう
+fee|名|料金、手数料|a modest registration fee|手頃な登録料
+feedback|名|意見、フィードバック|provide useful feedback|有益な意見を提供する
+figure|名|数字、人物|latest sales figures|最新の売上数字
+firm|名|会社、事務所|an accounting firm|会計事務所
+focus|動|集中する|focus on core strengths|中核の強みに集中する
+former|形|以前の、元の|our former branch manager|当社の前支店長
+found|動|設立する|found a startup in 2018|2018年に新興企業を設立する
+founder|名|創業者|the company's founder|同社の創業者
+function|名|機能、公式行事|a built-in safety function|内蔵の安全機能
+gain|動|得る、増す|gain practical experience|実務経験を積む
+guarantee|動|保証する|guarantee full satisfaction|完全な満足を保証する
+guideline|名|指針、ガイドライン|follow the guidelines|指針に従う
+headquarters|名|本社|company headquarters|会社の本社
+hold|動|開催する、保持する|hold a press briefing|記者会見を開く
+honor|動|尊重する、履行する|honor an expired voucher|期限切れの引換券を受け入れる
+host|動|主催する|host a regional summit|地域サミットを主催する
+immediately|副|直ちに|respond immediately|直ちに返答する
+income|名|収入、所得|annual household income|年間世帯収入
+individual|名|個人|for individuals and teams|個人およびチーム向け
+industry|名|業界、産業|the hospitality industry|接客業界
+inquire|動|問い合わせる|inquire about availability|空き状況を問い合わせる
+insert|動|差し込む、挿入する|insert the card face up|カードを表向きに差し込む
+instruction|名|指示、説明書|follow the instructions|指示に従う
+insurance|名|保険|health insurance coverage|健康保険の補償
+intend|動|意図する、予定する|intend to launch in June|6月に発売予定である
+internal|形|社内の、内部の|an internal memo|社内メモ
+international|形|国際的な|an international flight|国際線
+interview|動|面接する|interview three finalists|最終候補者3名を面接する
+introduce|動|紹介する、導入する|introduce a new service|新サービスを導入する
+latest|形|最新の|the latest software version|最新のソフト版
+local|形|地元の|a local restaurant|地元のレストラン
+location|名|場所、立地|a convenient location|便利な立地
+memo|名|社内メモ、連絡文書|send a memo to staff|社員にメモを送る
+monthly|形|毎月の|a monthly subscription|月額定期購読
+necessary|形|必要な|take necessary steps|必要な措置を講じる
+official|形|公式の|an official announcement|公式発表
+opening|名|空き職位、開店|a job opening in Tokyo|東京勤務の求人枠
+opportunity|名|機会|an excellent opportunity|絶好の機会
+organize|動|整理する、企画する|organize the files|ファイルを整理する
+original|形|元の、独創的な|keep the original receipt|領収書の原本を保管する
+position|名|職位、ポジション|apply for a position|職に応募する
+presentation|名|発表、プレゼン|give a presentation|プレゼンを行う
+president|名|社長、学長|the company president|会社の社長
+previous|形|以前の、前の|my previous job|前職
+policy|名|方針、規定|company policy|会社の方針
+private|形|個人の、非公開の|a private consultation|個別の相談
+procedure|名|手続き、手順|follow the procedure|手順に従う
+professional|形|専門の、プロらしい|a professional designer|プロのデザイナー
+qualified|形|資格のある、適任の|a qualified candidate|適任の候補者
+recent|形|最近の|a recent survey|最近の調査
+recently|副|最近|recently renovated|最近改装された
+regulation|名|規則、規制|safety regulations|安全規則
+reliable|形|信頼できる|a reliable supplier|信頼できる供給業者
+requirement|名|要件、必要条件|meet the entry requirements|応募要件を満たす
+resign|動|辞職する|resign from the board|取締役を辞任する
+resume|名|履歴書|submit a resume|履歴書を提出する
+retire|動|退職する|retire next month|来月退職する
+salary|名|給料|an annual salary|年収
+seminar|名|セミナー、講習会|host a seminar|セミナーを主催する
+signature|名|署名|obtain a signature|署名をもらう
+site|名|現場、用地、サイト|inspect the construction site|建設現場を視察する
+software|名|ソフトウェア|accounting software|会計ソフト
+supervisor|名|上司、監督者|ask my supervisor|上司に尋ねる
+survey|名|調査、アンケート|complete a customer survey|顧客アンケートに回答する
+training|名|研修、訓練|attend a training session|研修会に参加する
+urgent|形|緊急の|an urgent matter|緊急の用件
+warehouse|名|倉庫|store goods in a warehouse|倉庫に商品を保管する
+weekly|形|毎週の|a weekly progress meeting|週次の進捗会議
+workshop|名|研修会、ワークショップ|lead a writing workshop|執筆ワークショップを主宰する
+      `,
+      u3: `
+accommodation|名|宿泊施設|book accommodations|宿泊施設を予約する
+accomplish|動|達成する|accomplish our goals|目標を達成する
+accurate|形|正確な|accurate information|正確な情報
+achieve|動|達成する|achieve high results|高い成果を上げる
+acquire|動|習得する、買収する|acquire new skills|新しいスキルを習得する
+admission|名|入場、入場料|free admission|入場無料
+apologize|動|謝罪する|apologize for the delay|遅延を謝罪する
+appreciate|動|感謝する、高く評価する|appreciate your patience|お待ちいただきありがとうございます
+appropriate|形|適切な|appropriate attire|適切な服装
+approximate|形|おおよその|the approximate cost|おおよその費用
+arrival|名|到着|upon arrival|到着次第
+assemble|動|組み立てる、集まる|assemble the furniture|家具を組み立てる
+avoid|動|避ける|avoid heavy traffic|激しい渋滞を避ける
+banquet|名|宴会、晩餐会|a formal banquet|公式の晩餐会
+brief|形|簡潔な、短時間の|a brief overview|簡単な概要
+brochure|名|パンフレット|a travel brochure|旅行パンフレット
+bulletin|名|掲示、会報|a bulletin board|掲示板
+catalog|名|カタログ|an online catalog|オンラインカタログ
+clarify|動|明確にする|clarify the details|詳細を明確にする
+collaborate|動|共同作業する|collaborate on a project|プロジェクトで協業する
+commute|動|通勤する|commute by train|電車で通勤する
+complain|動|苦情を言う|complain about the noise|騒音について苦情を言う
+construct|動|建設する|construct a new bridge|新しい橋を建設する
+contribute|動|貢献する、寄付する|contribute to the team|チームに貢献する
+cooperate|動|協力する|cooperate with partners|パートナーと協力する
+coordinate|動|調整する|coordinate the schedule|日程を調整する
+delay|動|遅らせる|delay the departure|出発を遅らせる
+departure|名|出発|the departure gate|出発ゲート
+detailed|形|詳細な|a detailed description|詳細な説明
+directory|名|名簿、案内板|the company directory|社内名簿
+distribute|動|配布する、流通させる|distribute handouts|配布資料を配る
+draft|名|下書き、草案|the first draft|最初の下書き
+eligible|形|資格がある|be eligible for a discount|割引の対象である
+emphasize|動|強調する|emphasize safety|安全を強調する
+encourage|動|奨励する、励ます|encourage innovation|革新を奨励する
+ensure|動|確実にする|ensure customer satisfaction|顧客満足を確実にする
+entire|形|全体の|the entire building|建物全体
+establish|動|設立する|establish a branch office|支店を設立する
+estimate|名|見積もり|request a cost estimate|費用の見積もりを依頼する
+evaluate|動|評価する|evaluate job performance|勤務成績を評価する
+examine|動|調査する、診察する|examine the data closely|データを精査する
+exhibition|名|展示会|attend an exhibition|展示会に参加する
+expired|形|期限切れの|an expired coupon|期限切れのクーポン
+extend|動|延長する|extend the deadline|締め切りを延長する
+fair|名|展示会、見本市|attend a job fair|就職説明会に参加する
+frequent|形|頻繁な|frequent business trips|頻繁な出張
+goods|名|商品、品物|inspect imported goods|輸入品を検品する
+handle|動|扱う、対処する|handle customer complaints|顧客の苦情に対処する
+hesitate|動|ためらう|do not hesitate to ask|遠慮なく尋ねてください
+ideal|形|理想的な|an ideal location for events|行事にとって理想的な場所
+indicate|動|示す|indicate your preference|希望を示す
+inventory|名|在庫|check the inventory|在庫を確認する
+itinerary|名|旅程表|check the travel itinerary|旅程表を確認する
+launch|動|発売する、開始する|launch a new campaign|新キャンペーンを開始する
+loyal|形|忠実な、常連の|reward loyal customers|常連客に報いる
+manual|名|説明書、マニュアル|read the user manual|取扱説明書を読む
+manufacture|動|製造する|manufacture electronics|電子機器を製造する
+membership|名|会員資格|a gym membership|ジムの会員資格
+mention|動|言及する|as mentioned earlier|先ほど述べたように
+merchandise|名|商品|display merchandise|商品を陳列する
+minor|形|軽微な、小さな|make minor adjustments|小さな調整を加える
+missing|形|紛失した、欠けている|locate the missing parcel|紛失した小包を探す
+newsletter|名|会報、ニュースレター|subscribe to a newsletter|ニュースレターを購読する
+obtain|動|得る、入手する|obtain permission|許可を得る
+operate|動|操作する、運営する|operate heavy machinery|重機を操作する
+participate|動|参加する|participate in a workshop|ワークショップに参加する
+performance|名|業績、性能、公演|improve sales performance|営業成績を高める
+permanent|形|恒久的な、正社員の|a permanent position|正社員の職
+pleasant|形|快適な、感じの良い|a pleasant dining experience|快適な食事体験
+prefer|動|好む、優先する|prefer morning meetings|午前の会議を好む
+prevent|動|防ぐ|prevent accidents|事故を防ぐ
+prior|形|前の、事前の|without prior notice|事前の通知なしに
+prompt|形|迅速な|prompt delivery|迅速な配達
+proper|形|適切な|proper safety gear|適切な安全装備
+proposal|名|提案、企画書|review the proposal|提案書を検討する
+quotation|名|見積書|send a price quotation|見積書を送る
+refreshment|名|軽食、飲み物|light refreshments|軽い飲食物
+regular|形|定期的な、通常の|regular maintenance|定期メンテナンス
+relocate|動|移転する|relocate the headquarters|本社を移転する
+renew|動|更新する|renew a contract|契約を更新する
+renovate|動|改装する|renovate the lobby|ロビーを改装する
+resolve|動|解決する|resolve the issue quickly|問題を迅速に解決する
+retain|動|保持する、維持する|retain loyal customers|常連客を維持する
+revision|名|改訂、修正|make minor revisions|小幅な修正を加える
+sample|名|試供品、見本|request a free sample|無料サンプルを請求する
+satisfaction|名|満足|customer satisfaction score|顧客満足度スコア
+satisfy|動|満たす、満足させる|satisfy all criteria|全基準を満たす
+select|動|選ぶ|select a delivery slot|配達時間帯を選ぶ
+specify|動|明記する、指定する|specify the delivery date|配達日を指定する
+strict|形|厳しい|strict security rules|厳しい保安規定
+subscription|名|定期購読|renew a subscription|定期購読を更新する
+suitable|形|適した|suitable for beginners|初心者に適した
+summarize|動|要約する|summarize the main points|要点を要約する
+supervise|動|監督する|supervise a team of ten|10人のチームを監督する
+temporary|形|一時的な|a temporary position|一時的な職
+transfer|動|異動する、乗り換える|transfer to another branch|別支店に異動する
+valid|形|有効な|a valid passport|有効なパスポート
+venue|名|会場|book a wedding venue|結婚式場を予約する
+verify|動|確認する、検証する|verify your identity|本人確認をする
+warranty|名|保証、保証書|a two-year warranty|2年保証
+      `,
+      u4: `
+accounting|名|会計、経理|the accounting department|経理部
+agreement|名|合意、契約|reach an agreement|合意に達する
+allocate|動|割り当てる|allocate funds wisely|資金を賢く配分する
+appraisal|名|査定、人事評価|an annual performance appraisal|年次人事評価
+asset|名|資産、財産|company assets|会社の資産
+audit|名|監査|an internal audit|内部監査
+authorize|動|権限を与える、認可する|authorize the payment|支払いを認可する
+bankruptcy|名|倒産、破産|file for bankruptcy|破産申請をする
+bonus|名|賞与、ボーナス|an annual performance bonus|年次の業績賞与
+campaign|名|キャンペーン、運動|an advertising campaign|広告キャンペーン
+certificate|名|証明書、認定証|a completion certificate|修了証明書
+chairperson|名|議長、会長|the board chairperson|取締役会議長
+clause|名|条項|a contract clause|契約条項
+collateral|名|担保|offer property as collateral|不動産を担保に提供する
+commission|名|手数料、歩合、委員会|earn a sales commission|販売歩合を得る
+compensate|動|補償する|compensate for the loss|損失を補償する
+compensation|名|報酬、補償|fair compensation|公正な報酬
+competitive|形|競争力のある|competitive pricing|競争力のある価格設定
+competitor|名|競合他社|our main competitor|当社の主要競合
+compliance|名|法令順守|in compliance with the law|法律を順守して
+comply|動|従う、順守する|comply with regulations|規制に従う
+confidential|形|機密の|confidential information|機密情報
+consecutive|形|連続した|three consecutive years|3年連続
+considerable|形|かなりの|a considerable amount|相当な量
+consultant|名|コンサルタント|hire a marketing consultant|マーケティング顧問を雇う
+contractor|名|請負業者、契約社員|an independent contractor|独立系請負業者
+credential|名|資格、経歴|academic credentials|学歴
+deduction|名|控除、差し引き|a tax deduction|税額控除
+delegate|動|委任する|delegate tasks to staff|部下に業務を委任する
+dispute|名|紛争、論争|settle a dispute|紛争を解決する
+dividend|名|配当金|quarterly shareholder dividends|四半期ごとの株主配当
+enforce|動|施行する、徹底する|enforce safety rules|安全規則を徹底する
+equity|名|純資産、株式、公平性|a private equity firm|未公開株投資会社
+exclusive|形|独占的な、限定の|an exclusive offer|限定オファー
+expenditure|名|支出|cut public expenditure|公的支出を削減する
+expense|名|費用、経費|travel expenses|出張費
+finance|名|財務、融資|the corporate finance team|企業財務チーム
+financial|形|財務上の、金融の|annual financial statements|年次財務諸表
+fiscal|形|会計の、財政の|the fiscal year|会計年度
+fund|動|資金を提供する|fund a research project|研究計画に資金を出す
+grant|名|助成金、交付金|receive a research grant|研究助成金を受ける
+implement|動|実施する、実行する|implement a new policy|新方針を実施する
+incentive|名|動機付け、報奨金|a financial incentive|金銭的インセンティブ
+intern|名|実習生、インターン|hire summer interns|夏のインターンを採用する
+investment|名|投資|a profitable investment|利益の出る投資
+layoff|名|一時解雇、人員削減|announce staff layoffs|人員削減を発表する
+legal|形|法的な|seek legal counsel|法的助言を求める
+liability|名|法的責任、負債|limited liability|有限責任
+license|名|免許、許可証|a valid business license|有効な営業許可証
+loan|名|融資、貸付|approve a small business loan|中小企業向け融資を承認する
+loss|名|損失、赤字|offset a quarterly loss|四半期赤字を相殺する
+mandatory|形|義務の、必須の|mandatory training|必須研修
+mentor|名|指導者、メンター|assign a workplace mentor|職場のメンターを割り当てる
+merger|名|合併|a corporate merger|企業合併
+moderate|形|適度な、穏健な|a moderate growth rate|緩やかな成長率
+negotiate|動|交渉する|negotiate a better deal|より良い条件を交渉する
+negotiation|名|交渉|under negotiation|交渉中
+obligation|名|義務|a legal obligation|法的義務
+onboarding|名|新入社員受け入れ研修|new-hire onboarding|新入社員の導入研修
+optional|形|任意の|an optional feature|任意機能
+orientation|名|説明会、オリエンテーション|attend staff orientation|社員説明会に参加する
+overtime|名|残業、時間外勤務|approve overtime hours|残業時間を承認する
+patent|名|特許|apply for a patent|特許を出願する
+payroll|名|給与支払い名簿、総人件費|process monthly payroll|毎月の給与計算を処理する
+penalty|名|罰則、違約金|pay a late penalty|遅延違約金を払う
+pension|名|年金|a company pension plan|企業年金制度
+permission|名|許可|request written permission|書面による許可を求める
+permit|名|許可証|a building permit|建築許可証
+profit|名|利益|net profit|純利益
+profitable|形|利益の出る|a profitable venture|利益の出る事業
+promotion|名|昇進、販売促進|receive a promotion|昇進する
+quarter|名|四半期|the third quarter|第3四半期
+rapid|形|急速な|rapid expansion|急速な拡大
+reasonable|形|妥当な、手頃な|a reasonable compromise|妥当な妥協案
+recruitment|名|採用、募集|staff recruitment|人員採用
+regret|動|遺憾に思う、後悔する|regret to inform you|残念ながらお知らせする
+reimburse|動|払い戻す|reimburse travel costs|出張費を精算する
+reimbursement|名|払い戻し、経費精算|expense reimbursement|経費精算
+reject|動|却下する、断る|reject the revised bid|修正入札を却下する
+reopen|動|再開する|reopen the branch in May|5月に支店を再開する
+resignation|名|辞職、辞表|submit a resignation letter|辞表を提出する
+responsibility|名|責任|take full responsibility|全責任を負う
+responsible|形|責任がある|responsible for recruitment|採用を担当している
+revenue|名|収益、歳入|annual revenue|年間収益
+security|名|警備、保安、証券|strengthen building security|建物の警備を強化する
+severance|名|退職金、解雇手当|a severance package|退職補償パッケージ
+shareholder|名|株主|a shareholders' meeting|株主総会
+significant|形|大幅な、重要な|a significant improvement|大幅な改善
+steady|形|着実な、安定した|steady progress|着実な進歩
+stipend|名|手当、給付金|a monthly travel stipend|毎月の交通手当
+strategy|名|戦略|a marketing strategy|マーケティング戦略
+subcontractor|名|下請け業者|coordinate with subcontractors|下請け業者と調整する
+subsidiary|名|子会社|a wholly owned subsidiary|完全子会社
+subsidy|名|補助金、助成金|apply for a government subsidy|政府の補助金を申請する
+suspend|動|一時停止する|suspend service|サービスを一時停止する
+tax|名|税金|sales tax exemption|消費税免除
+terminate|動|終了させる、解雇する|terminate a contract|契約を打ち切る
+trademark|名|商標|a registered trademark|登録商標
+transaction|名|取引|a financial transaction|金融取引
+violate|動|違反する|violate the agreement|契約に違反する
+      `,
+      u5: `
+advertise|動|宣伝する|advertise job openings|求人を広告する
+advertisement|名|広告|place an advertisement|広告を出す
+affordable|形|手頃な価格の|affordable housing|手頃な住宅
+attachment|名|添付ファイル|open the e-mail attachment|メールの添付ファイルを開く
+author|名|著者|a bestselling author|ベストセラー作家
+automation|名|自動化|factory automation tools|工場の自動化ツール
+backorder|名|入荷待ち、受注残|currently on backorder|現在入荷待ちの状態
+backup|名|バックアップ、予備|create a daily backup|毎日バックアップを作成する
+bandwidth|名|通信帯域幅|increase network bandwidth|通信帯域幅を増やす
+bid|名|入札、応札|submit a competitive bid|競争力のある入札をする
+browser|名|ブラウザ|clear your web browser cache|ブラウザのキャッシュを消す
+capacity|名|収容能力、生産能力|at full capacity|フル稼働で
+cargo|名|貨物|unload the ship's cargo|船の貨物を降ろす
+clientele|名|顧客層|an international clientele|国際的な顧客層
+component|名|部品、構成要素|electronic components|電子部品
+consumer|名|消費者|everyday consumers|一般消費者
+coupon|名|クーポン、割引券|present a discount coupon|割引クーポンを提示する
+courier|名|宅配業者、急使|send by express courier|速達便で送る
+customs|名|税関|clear customs|税関を通過する
+defect|名|欠陥|a manufacturing defect|製造上の欠陥
+demographics|名|人口統計、顧客属性|target younger demographics|若年層をターゲットにする
+distributor|名|販売代理店、卸売業者|an authorized distributor|正規販売代理店
+downtime|名|稼働停止時間|minimize server downtime|サーバー停止時間を最小化する
+download|動|ダウンロードする|download the mobile app|モバイルアプリをダウンロードする
+edition|名|版|the latest printed edition|最新の印刷版
+editor|名|編集者|submit to the senior editor|主任編集者に提出する
+efficiency|名|効率|improve energy efficiency|エネルギー効率を上げる
+encryption|名|暗号化|end-to-end encryption|エンドツーエンド暗号化
+export|動|輸出する|export goods to Europe|欧州へ商品を輸出する
+firewall|名|ファイアウォール|update the corporate firewall|社内ファイアウォールを更新する
+flagship|名|旗艦店、主力製品|open a flagship store|旗艦店をオープンする
+fragile|形|壊れやすい|handle fragile items gently|壊れ物を丁寧に扱う
+freight|名|貨物、運賃|air freight|航空貨物
+glitch|名|不具合、一時的障害|fix a minor software glitch|軽微なソフトの不具合を直す
+import|動|輸入する|import raw materials|原材料を輸入する
+inflation|名|インフレ、物価上昇|rising inflation rates|物価上昇率の上昇
+ingredient|名|原料、材料|natural ingredients|天然原料
+inspection|名|検査|pass a safety inspection|安全検査に合格する
+installment|名|分割払い|pay in six installments|6回の分割払いで払う
+interface|名|操作画面、接続部分|an intuitive user interface|直感的なユーザー画面
+journal|名|専門誌、雑誌|a peer-reviewed journal|査読付き専門誌
+kiosk|名|売店、情報端末|a self-service kiosk|セルフサービス端末
+logistics|名|物流|global logistics|国際物流
+machinery|名|機械類|install automated machinery|自動機械を設置する
+malfunction|名|故障、誤作動|report a machine malfunction|機械の故障を報告する
+manufacturer|名|製造業者、メーカー|contact the manufacturer|メーカーに連絡する
+markup|名|値上げ幅、上乗せ利益|a 15% retail markup|15%の小売マージン
+milestone|名|画期的な出来事、節目|reach an important milestone|重要な節目に到達する
+niche|名|ニッチ市場、隙間|a lucrative niche market|収益性の高いニッチ市場
+output|名|生産量、出力|increase factory output|工場の生産量を増やす
+outsource|動|外注する、外部委託する|outsource customer support|顧客対応を外部委託する
+overhead|名|間接費、諸経費|cut overhead expenses|間接経費を削減する
+parcel|名|小包、荷物|deliver a heavy parcel|重い小包を配達する
+plant|名|工場、植物|visit the assembly plant|組立工場を視察する
+port|名|港|arrive at the port|港に到着する
+postal|形|郵便の|postal delivery rates|郵送料金
+process|動|処理する、加工する|process orders within a day|1日以内に注文を処理する
+produce|動|生産する|produce high-grade steel|高品質鋼を生産する
+production|名|生産、制作|halt production temporarily|生産を一時停止する
+productivity|名|生産性|boost productivity|生産性を高める
+proof|名|証拠、校正刷り|provide proof of purchase|購入証明書を提示する
+prototype|名|試作品|test a prototype|試作品をテストする
+publication|名|出版物|an industry publication|業界出版物
+publicity|名|宣伝、報道|generate positive publicity|好意的な宣伝効果を生む
+publish|動|出版する、公表する|publish an annual guide|年次ガイドを出版する
+quote|名|見積もり|request a written quote|書面で見積もりを依頼する
+range|名|範囲、品揃え|a wide range of products|幅広い品揃え
+raw|形|未加工の、生の|raw material costs|原材料費
+rebate|名|割戻金、キャッシュバック|claim a mail-in rebate|郵送リベートを請求する
+recession|名|景気後退、不況|during an economic recession|景気後退の期間中
+recipient|名|受取人、受信者|verify the recipient address|受信者アドレスを確認する
+refer|動|言及する、紹介する、参照する|refer to page twelve|12ページを参照する
+reference|名|参照、推薦状、身元保証人|provide two references|推薦人2名を提示する
+release|動|発表する、発売する|release the updated version|更新版をリリースする
+retail|名|小売|a national retail chain|全国規模の小売チェーン
+retailer|名|小売業者|online retailers|オンライン小売業者
+route|名|経路、路線|an alternate bus route|代替バス路線
+sender|名|差出人、送信者|return to the sender|差出人に返送する
+server|名|サーバー|the central file server|中央ファイルサーバー
+shortage|名|不足|a labor shortage|人手不足
+showroom|名|ショールーム、展示場|visit the car showroom|車のショールームを訪れる
+specification|名|仕様|technical specifications|技術仕様
+spreadsheet|名|表計算ソフト、スプレッドシート|update the budget spreadsheet|予算スプレッドシートを更新する
+statement|名|明細書、声明|a monthly bank statement|月次の銀行取引明細書
+stationery|名|文房具|order office stationery|事務用文房具を注文する
+stock|名|在庫、株式|temporarily out of stock|一時的に在庫切れ
+storage|名|保管、収納|cold storage warehouse|冷蔵保管倉庫
+supplier|名|供給業者、サプライヤー|our primary supplier|当社の主要仕入先
+surcharge|名|追加料金、割増料金|a weekend delivery surcharge|週末配達の割増料金
+surplus|名|余剰、黒字|a trade surplus|貿易黒字
+tariff|名|関税|import tariffs|輸入関税
+template|名|ひな形、テンプレート|use the standard template|標準テンプレートを使う
+trade|名|貿易、取引|international trade rules|国際貿易ルール
+transportation|名|交通手段、輸送|public transportation options|公共交通手段の選択肢
+troubleshoot|動|不具合を解決する|troubleshoot network errors|ネットワーク障害を切り分ける
+upgrade|動|性能を向上させる、更新する|upgrade the operating system|OSをアップグレードする
+upload|動|アップロードする|upload the signed document|署名済み書類をアップロードする
+vehicle|名|車両|inspect company vehicles|社用車を点検する
+vendor|名|販売業者、ベンダー|a local vendor|地元の業者
+wholesale|名|卸売|buy at wholesale prices|卸値で購入する
+      `,
+      u6: `
+lease|名|賃貸借契約|sign a five-year lease|5年契約のリースに署名する
+tenant|名|入居者、賃借人|notify all tenants|全入居者に通知する
+landlord|名|家主、大家|contact the landlord|家主に連絡する
+deposit|名|敷金、保証金、頭金|pay a security deposit|敷金を支払う
+mortgage|名|住宅ローン|apply for a mortgage|住宅ローンを申し込む
+property|名|不動産、所有物|commercial property|商業用不動産
+estate|名|不動産、地所|real estate agent|不動産業者
+rent|名|家賃|pay monthly rent on time|毎月の家賃を期日通りに払う
+rental|形|賃貸の、レンタルの|a rental car agency|レンタカー会社
+utility|名|公共料金、公益事業|utility bills|公共料金の請求書
+plumbing|名|配管設備|fix the plumbing issue|配管のトラブルを直す
+wiring|名|配線|inspect the electrical wiring|電気配線を点検する
+heating|名|暖房|central heating system|セントラルヒーティング
+ventilation|名|換気|proper ventilation|適切な換気
+insulation|名|断熱材、絶縁|upgrade the insulation|断熱材を改良する
+thermostat|名|温度調節器|adjust the office thermostat|オフィスの温度調節器を調整する
+fixture|名|備品、備え付け設備|lighting fixtures|照明器具
+appliance|名|家電製品|kitchen appliances|キッチン家電
+furnishing|名|家具、調度品|office furnishings|オフィス家具一式
+furniture|名|家具|order modern office furniture|現代的なオフィス家具を注文する
+carpet|名|カーペット|replace the worn carpet|傷んだカーペットを張り替える
+corridor|名|廊下|down the main corridor|中央の廊下の先
+lobby|名|ロビー|wait in the hotel lobby|ホテルのロビーで待つ
+balcony|名|バルコニー|a room with a balcony|バルコニー付きの部屋
+basement|名|地下室|the basement parking lot|地下駐車場
+staircase|名|階段|use the side staircase|脇の階段を使う
+escalator|名|エスカレーター|take the escalator up|エスカレーターで上がる
+lounge|名|ラウンジ、休憩室|the departure lounge|出発ラウンジ
+courtyard|名|中庭|a peaceful courtyard|静かな中庭
+residence|名|住居、邸宅|a private residence|個人の住居
+resident|名|住民、入居者|notify neighborhood residents|近隣住民に通知する
+neighborhood|名|近隣、地域|a quiet neighborhood|静かな住宅街
+suburb|名|郊外|live in the suburbs|郊外に住む
+downtown|名|中心街、市街地|a downtown office|中心街のオフィス
+district|名|地区、地域|the financial district|金融街
+municipality|名|自治体、市町村|the local municipality|地元の自治体
+detour|名|迂回路|follow the detour signs|迂回路の標識に従う
+pedestrian|名|歩行者|a pedestrian walkway|歩行者専用通路
+intersection|名|交差点|at the next intersection|次の交差点で
+pavement|名|舗装路、歩道|wet pavement|濡れた路面
+sidewalk|名|歩道|repair the sidewalk|歩道を修繕する
+crosswalk|名|横断歩道|wait at the crosswalk|横断歩道で待つ
+highway|名|幹線道路、高速道路|close the highway|高速道路を通行止めにする
+lane|名|車線|the right-hand lane|右車線
+congestion|名|渋滞、混雑|heavy traffic congestion|ひどい交通渋滞
+bypass|名|バイパス道路|take the northern bypass|北側バイパスを通る
+shuttle|名|シャトルバス|a free airport shuttle|無料の空港シャトル
+transit|名|輸送、公共交通|public transit pass|公共交通の定期券
+commuter|名|通勤者|daily commuters|毎日の通勤客
+passenger|名|乗客|alert all rail passengers|全鉄道乗客に案内する
+fare|名|運賃|round-trip bus fare|往復のバス運賃
+toll|名|通行料|pay the bridge toll|橋の通行料を払う
+terminal|名|ターミナル、終点|Terminal 2 departures|第2ターミナル出発ロビー
+baggage|名|手荷物|checked baggage|預け入れ手荷物
+luggage|名|旅行かばん、荷物|store your luggage|荷物を保管する
+carry-on|名|機内持ち込み手荷物|one carry-on bag|機内持ち込みバッグ1個
+boarding|名|搭乗、乗船|a boarding pass|搭乗券
+runway|名|滑走路|wait on the runway|滑走路で待機する
+altitude|名|高度|cruising altitude|巡航高度
+destination|名|目的地|a popular tourist destination|人気の観光地
+stopover|名|途中降機、乗り継ぎ滞在|a brief stopover in Seoul|ソウルでの短い乗り継ぎ
+check-in|名|チェックイン、搭乗手続き|express check-in desk|優先チェックイン窓口
+checkout|名|チェックアウト、レジ会計|late checkout request|レイトチェックアウトの依頼
+concierge|名|コンシェルジュ|ask the hotel concierge|ホテルのコンシェルジュに尋ねる
+reception|名|受付、レセプション|check in at reception|受付でチェックインする
+receptionist|名|受付係|speak to the receptionist|受付係に話す
+valet|名|駐車係|complimentary valet parking|無料のバレーパーキング
+amenity|名|設備、アメニティ|on-site amenities|館内の付帯設備
+vacancy|名|空室、欠員|no vacancy tonight|今夜は満室
+vacant|形|空室の、空席の|lease a vacant office suite|空室のオフィスを借りる
+suite|名|スイートルーム、一続きの部屋|book an executive suite|エグゼクティブスイートを予約する
+laundry|名|洗濯物、クリーニング|hotel laundry service|ホテルのランドリーサービス
+beverage|名|飲料、飲み物|hot and cold beverages|温かい飲み物と冷たい飲み物
+catering|名|仕出し、ケータリング|hire a catering company|ケータリング業者を手配する
+cuisine|名|料理|traditional local cuisine|伝統的な郷土料理
+appetizer|名|前菜|order an appetizer|前菜を注文する
+dessert|名|デザート|complimentary dessert|無料デザート
+dairy|名|乳製品|avoid dairy products|乳製品を避ける
+organic|形|有機の、オーガニックの|organic vegetables|有機野菜
+nutritious|形|栄養価の高い|a nutritious meal|栄養価の高い食事
+allergy|名|アレルギー|food allergies|食物アレルギー
+clinic|名|診療所、クリニック|a dental clinic|歯科クリニック
+pharmacy|名|薬局|pick up at the pharmacy|薬局で受け取る
+prescription|名|処方箋|a doctor's prescription|医師の処方箋
+symptom|名|症状|report any symptoms|症状があれば報告する
+dosage|名|服用量|follow the recommended dosage|推奨された服用量に従う
+appointment|名|予約、約束|schedule an appointment|予約を入れる
+patient|名|患者|see the next patient|次の患者を診察する
+vaccination|名|予防接種|annual flu vaccination|毎年のインフルエンザ予防接種
+emergency|名|緊急事態|in case of an emergency|緊急の場合には
+evacuate|動|避難する|evacuate the building|建物から避難する
+hazard|名|危険物、危険|a potential safety hazard|潜在的な安全上の危険
+caution|名|注意、用心|proceed with caution|注意して進む
+recycle|動|リサイクルする|recycle plastic bottles|ペットボトルをリサイクルする
+disposal|名|廃棄、処分|waste disposal rules|廃棄物処分のルール
+conservation|名|保全、節約|water conservation efforts|節水の取り組み
+renewable|形|再生可能な|renewable energy sources|再生可能エネルギー源
+forecast|名|予報、予測|the weekend forecast|週末の天気予報
+outage|名|停電、システム停止|a brief power outage|一時的な停電
+maintenance|名|保守、メンテナンス|scheduled maintenance|定期メンテナンス
+      `,
+      u7: `
+despite|前|〜にもかかわらず|despite the heavy rain|大雨にもかかわらず
+throughout|前|〜の間ずっと、〜全体で|throughout the year|年間を通じて
+regarding|前|〜に関して|regarding your inquiry|お問い合わせに関して
+concerning|前|〜について|details concerning safety|安全に関する詳細
+following|前|〜に続いて、〜の後で|following the seminar|セミナー終了後
+pending|前|〜の間、〜を待って|pending final approval|最終承認待ちで
+excluding|前|〜を除いて|excluding shipping fees|送料を除いて
+including|前|〜を含めて|including tax|税込で
+within|前|〜以内に|within five business days|5営業日以内に
+beyond|前|〜を超えて|beyond our control|当社の管理を超えて
+amid|前|〜の最中に、〜に囲まれて|amid rising costs|費用上昇の中で
+among|前|〜の間で（3者以上）|popular among shoppers|買い物客の間で人気
+toward|前|〜に向かって、〜に対して|progress toward the goal|目標に向けた前進
+upon|前|〜するとすぐに|upon receipt of payment|支払い受領次第
+via|前|〜を経由して、〜を通じて|send data via e-mail|メールでデータを送る
+unlike|前|〜とは違って|unlike previous models|以前の機種とは異なり
+per|前|〜につき、〜ごとに|ten dollars per hour|時給10ドル
+prior to|前|〜より前に|prior to departure|出発前に
+due to|前|〜が原因で|delayed due to snow|雪のため遅延した
+owing to|前|〜のために|owing to high demand|高い需要のために
+instead of|前|〜の代わりに|instead of printing it|印刷する代わりに
+except for|前|〜を除いては|except for Sunday|日曜を除いて
+regardless of|前|〜にかかわらず|regardless of experience|経験にかかわらず
+in addition to|前|〜に加えて|in addition to the bonus|賞与に加えて
+according to|前|〜によれば|according to the report|報告書によれば
+whereas|接|一方で、〜なのに対し|sales rose whereas costs fell|売上は伸びた一方コストは下がった
+while|接|〜する間に、〜だけれども|while you are away|不在の間に
+unless|接|〜しない限り|unless stated otherwise|別段の記載がない限り
+once|接|一度〜すると|once approved|一度承認されると
+whether|接|〜かどうか|check whether it works|動くか確認する
+whenever|接|〜するときはいつでも|call whenever you need help|必要な時はいつでも電話して
+wherever|接|〜するところはどこでも|work wherever you prefer|好きな場所で働く
+provided that|接|〜という条件で|provided that you register|登録するという条件で
+now that|接|今や〜なので|now that the deal is closed|取引が成立した今
+as soon as|接|〜するとすぐに|as soon as possible|できるだけ早く
+even though|接|〜であるけれども|even though it rained|雨が降ったけれども
+so that|接|〜するために|speak clearly so that all hear|全員に聞こえるよう明瞭に話す
+in case|接|〜する場合に備えて|in case you need copies|コピーが必要な場合に備えて
+nor|接|〜もまた…ない|neither time nor money|時間もお金もない
+nevertheless|副|それにもかかわらず|nevertheless, sales grew|それでも売上は伸びた
+nonetheless|副|それにもかかわらず|costly, yet nonetheless vital|高価だがそれでも不可欠
+however|副|しかしながら|however, results vary|しかしながら結果は異なる
+therefore|副|したがって|therefore, we agreed|したがって我々は合意した
+consequently|副|その結果として|consequently, prices rose|その結果価格が上がった
+accordingly|副|それに応じて、したがって|adjust plans accordingly|それに応じて計画を調整する
+furthermore|副|さらに、その上|furthermore, it is free|さらにそれは無料だ
+moreover|副|その上、しかも|moreover, quality improved|その上品質も向上した
+meanwhile|副|その間に、一方で|meanwhile, prepare the room|その間に部屋を準備する
+otherwise|副|そうでなければ、別の点で|act now; otherwise miss out|今行動を、さもなければ逃す
+likewise|副|同様に|we feel likewise|我々も同様の考えだ
+instead|副|その代わりに|use email instead|代わりにメールを使う
+hence|副|それゆえに|hence the delay|それゆえの遅延
+thereby|副|それによって|thereby saving time|それによって時間を節約する
+conversely|副|逆に、反対に|conversely, imports fell|逆に輸入は減少した
+subsequently|副|その後|subsequently promoted|その後昇進した
+previously|副|以前に|as previously noted|以前述べたように
+formerly|副|以前は、かつて|formerly known as ABC|以前はABCとして知られた
+initially|副|当初は|initially scheduled for May|当初5月に予定されていた
+eventually|副|最終的に、結局|eventually succeeded|最終的に成功した
+ultimately|副|最終的には|ultimately responsible|最終的に責任がある
+merely|副|単に、ただ|merely a suggestion|単なる提案
+solely|副|もっぱら、単独で|solely responsible for sales|営業の単独責任者
+scarcely|副|ほとんど〜ない|scarcely any defects|欠陥はほとんどない
+barely|副|かろうじて、ほとんど〜ない|barely met the quota|ノルマを辛うじて達成した
+hardly|副|ほとんど〜ない|hardly ever happens|ほとんど起こらない
+seldom|副|めったに〜ない|seldom misses a deadline|締め切りに遅れることはめったにない
+nearly|副|ほとんど、ほぼ|nearly completed|ほぼ完了した
+roughly|副|およそ、ざっと|roughly fifty guests|およそ50名の招待客
+slightly|副|わずかに|slightly higher than expected|予想よりわずかに高い
+sharply|副|急激に|dropped sharply|急落した
+steadily|副|着実に|growing steadily|着実に成長している
+rapidly|副|急速に|expanding rapidly|急速に拡大している
+widely|副|広く|widely recognized|広く認められている
+highly|副|非常に、高く|highly recommended|強く推奨される
+strongly|副|強く|strongly advise|強く助言する
+heavily|副|大幅に、激しく|invest heavily in R&D|研究開発に多額投資する
+largely|副|大部分は、主に|largely due to teamwork|主にチームワークのおかげで
+broadly|副|広く、大まかに|broadly speaking|大まかに言えば
+closely|副|密接に、綿密に|work closely together|緊密に連携して働く
+thoroughly|副|徹底的に|inspect thoroughly|徹底的に検査する
+completely|副|完全に|completely sold out|完全に完売した
+partially|副|部分的に|partially refunded|一部返金された
+entirely|副|全く、完全に|entirely optional|完全に任意
+strictly|副|厳格に|strictly prohibited|固く禁じられている
+readily|副|容易に、快く|readily available|すぐに入手できる
+willingly|副|快く、進んで|willingly assisted us|快く手伝ってくれた
+voluntarily|副|自発的に|participate voluntarily|自発的に参加する
+reluctantly|副|渋々、不承不承|reluctantly declined|渋々辞退した
+genuinely|副|心から、本当に|genuinely impressed|心から感銘を受けた
+reasonably|副|適度に、手頃に|reasonably priced|手頃な価格の
+remarkably|副|著しく、驚くほど|remarkably efficient|驚くほど効率的な
+considerably|副|かなり、相当に|considerably faster|かなり速い
+substantially|副|大幅に、実質的に|substantially reduced|大幅に削減された
+permanently|副|永久に|permanently closed|恒久的に閉鎖された
+particularly|副|特に|particularly useful|特に役立つ
+specifically|副|具体的に、特に|designed specifically for staff|社員専用に設計された
+briefly|副|手短に、簡潔に|meet briefly|短時間会う
+jointly|副|共同で|jointly hosted event|共催イベント
+separately|副|別々に|billed separately|別々に請求される
+reportedly|副|伝えられるところでは|reportedly expanding soon|まもなく拡大予定とのこと
+      `,
+      u8: `
+stack|動|積み重ねる|stack boxes on a pallet|パレットに箱を積み重ねる
+lean|動|もたれかかる、傾く|lean against the railing|手すりにもたれかかる
+pour|動|注ぐ|pour coffee into a cup|カップにコーヒーを注ぐ
+stroll|動|ぶらぶら歩く|stroll along the path|小道をぶらぶら歩く
+bend|動|かがむ、曲げる|bend down to lift a box|箱を持ち上げようとかがむ
+kneel|動|ひざまずく|kneel on the floor|床にひざまずく
+crouch|動|しゃがむ|crouch beside the shelf|棚の横にしゃがむ
+reach|動|手を伸ばす、届く|reach for a folder|ファイルに手を伸ばす
+grab|動|つかむ|grab a cup of water|水を一杯取る
+wipe|動|拭く|wipe the countertop|カウンターを拭く
+sweep|動|掃く|sweep the sidewalk|歩道を掃く
+mop|動|モップがけする|mop the kitchen floor|キッチンの床をモップで拭く
+scrub|動|こすり洗いする|scrub the sink|シンクをこすり洗いする
+rinse|動|すすぐ|rinse the dishes|食器をすすぐ
+polish|動|磨く|polish the glass door|ガラス戸を磨く
+mow|動|（芝を）刈る|mow the lawn|芝生を刈る
+trim|動|切り整える|trim the hedges|生け垣を刈り込む
+water|動|水をやる|water the potted plants|鉢植えの植物に水をやる
+rake|動|熊手でかく|rake fallen leaves|落ち葉を熊手で集める
+shovel|動|シャベルで掘る／かく|shovel snow off the path|小道の雪かきをする
+fold|動|たたむ、折る|fold the tablecloths|テーブルクロスをたたむ
+hang|動|掛ける、つるす|hang coats on a rack|ラックにコートを掛ける
+fasten|動|留める、締める|fasten a seat belt|シートベルトを締める
+unplug|動|プラグを抜く|unplug the heater|ヒーターのプラグを抜く
+plug|動|プラグを差し込む|plug in the charger|充電器を差し込む
+load|動|積み込む|load cargo onto a truck|トラックに貨物を積み込む
+unload|動|荷物を降ろす|unload the delivery van|配達バンから荷降ろしする
+drag|動|引きずる|drag a heavy suitcase|重いスーツケースを引く
+push|動|押す|push a shopping cart|ショッピングカートを押す
+wheel|動|車輪付きで運ぶ|wheel a rack into the hall|ラックをホールに運ぶ
+scatter|動|まき散らす|scatter flyers on the table|テーブルにチラシを散らす
+pile|動|積み上げる|pile books on a table|テーブルに本を積み上げる
+drape|動|掛ける、覆う|drape a cloth over a chair|椅子に布を掛ける
+frame|動|額装する、枠に入れる|frame a photograph|写真を額に入れる
+mount|動|取り付ける、据え付ける|mount a monitor on the wall|壁にモニターを取り付ける
+erect|動|建てる、設置する|erect a temporary tent|仮設テントを設営する
+tile|名|タイル|replace cracked floor tiles|ひび割れた床タイルを張り替える
+awning|名|日よけ、ひさし|under a striped awning|しま模様の日よけの下
+railing|名|手すり|hold onto the railing|手すりにつかまる
+patio|名|中庭、テラス席|dine on the outdoor patio|屋外テラス席で食事する
+canopy|名|天蓋、日よけ屋根|stand under a canopy|天蓋の下に立つ
+archway|名|アーチ型の通路|walk through the archway|アーチ型の門を歩く
+fountain|名|噴水|gather by the fountain|噴水のそばに集まる
+hedge|名|生け垣|lined with green hedges|緑の生け垣に囲まれた
+lawn|名|芝生|sit on the lawn|芝生に座る
+shrub|名|低木、植え込み|plant flowering shrubs|花の咲く低木を植える
+bench|名|ベンチ|rest on a wooden bench|木製ベンチで休む
+lamppost|名|街灯柱|beside a lamppost|街灯の横に
+curb|名|縁石|park along the curb|縁石沿いに駐車する
+dock|名|荷積み場、波止場|at the loading dock|荷積み場で
+pier|名|桟橋|stroll along the pier|桟橋を歩く
+ferry|名|フェリー|board the morning ferry|朝のフェリーに乗る
+harbor|名|港、湾|boats in the harbor|港に停泊中の船
+podium|名|演台、表彰台|speak from the podium|演台から話す
+banner|名|横断幕、垂れ幕|display a welcome banner|歓迎の横断幕を掲げる
+booth|名|ブース、売店|visit our trade booth|当社の展示ブースを訪れる
+crate|名|木箱、クレート|wooden shipping crates|輸送用の木箱
+cart|名|手押し車、カート|load items onto a cart|台車に荷物を載せる
+shelf|名|棚|stock items on the shelf|棚に商品を陳列する
+aisle|名|通路|walk down aisle three|3番通路を歩く
+display|名|展示、陳列|a window display|ショーウィンドウの展示
+counter|名|カウンター、売り場|pay at the front counter|フロントカウンターで払う
+rack|名|掛け棚、ラック|a clothing rack|洋服ラック
+bin|名|容器、ごみ箱|a recycling bin|リサイクル回収箱
+ladder|名|はしご|climb a wooden ladder|木製のはしごを上る
+bucket|名|バケツ|fill a bucket with water|バケツに水をくむ
+utensil|名|調理器具、食器|cooking utensils|調理器具
+apron|名|エプロン|wear a clean apron|清潔なエプロンを着ける
+platter|名|大皿|serve snacks on a platter|大皿で軽食を提供する
+napkin|名|ナプキン|fold linen napkins|リネンのナプキンをたたむ
+tray|名|お盆、トレイ|carry a serving tray|配膳トレイを運ぶ
+jar|名|瓶|a glass jar of jam|ジャムのガラス瓶
+container|名|容器、コンテナ|an airtight container|密閉容器
+bouquet|名|花束|arrange a flower bouquet|花束をアレンジする
+mural|名|壁画|paint a colorful mural|色鮮やかな壁画を描く
+sculpture|名|彫刻|a bronze sculpture|ブロンズ彫刻
+portrait|名|肖像画|a portrait of the founder|創業者の肖像画
+gallery|名|美術館、画廊|the city art gallery|市立美術館
+museum|名|博物館|the history museum|歴史博物館
+auditorium|名|講堂、大ホール|fill the auditorium|講堂を満席にする
+stadium|名|競技場、スタジアム|a packed stadium|満員のスタジアム
+theater|名|劇場|at the downtown theater|中心街の劇場で
+ballet|名|バレエ|a ballet performance|バレエ公演
+symphony|名|交響楽団、交響曲|the city symphony orchestra|市交響楽団
+rehearsal|名|リハーサル、練習|dress rehearsal|通し稽古
+audition|名|オーディション|hold auditions next week|来週オーディションを行う
+encore|名|アンコール|play an encore|アンコールを演奏する
+playwright|名|劇作家|an acclaimed playwright|名高い劇作家
+curator|名|学芸員|guided by the curator|学芸員の案内で
+fundraiser|名|資金調達イベント|host a charity fundraiser|チャリティ募金イベントを主催する
+auction|名|競売、オークション|a silent auction|サイレントオークション
+raffle|名|福引き、抽選会|win a raffle prize|抽選会の景品に当たる
+keynote|名|基調講演|deliver the keynote speech|基調講演を行う
+panelist|名|パネリスト、討論者|questions for the panelists|パネリストへの質問
+moderator|名|司会者、進行役|serve as the moderator|司会者を務める
+audience|名|聴衆、観客|address the audience|聴衆に向けて話す
+spectator|名|観客（スポーツなど）|thousands of spectators|数千人の観客
+artisan|名|職人、工芸家|local ceramic artisans|地元の陶芸職人
+souvenir|名|お土産、記念品|a souvenir gift shop|土産物店
+attire|名|服装、衣装|business casual attire|ビジネスカジュアルな服装
+      `,
+      u9: `
+abundant|形|豊富な|abundant natural resources|豊富な天然資源
+accelerate|動|加速させる|accelerate growth|成長を加速させる
+acknowledge|動|認める、受領を知らせる|acknowledge receipt|受領を確認する
+adapt|動|適応させる|adapt to new technology|新技術に適応する
+address|動|対処する、演説する|address the concern|懸念に対処する
+adequate|形|十分な、適切な|adequate funding|十分な資金
+adjacent|形|隣接した|adjacent to the station|駅に隣接した
+adverse|形|不利な、悪影響の|adverse weather conditions|悪天候
+alternative|名|代替案|consider an alternative|代替案を検討する
+anticipate|動|予期する、見込む|anticipate high demand|高い需要を見込む
+aspect|名|側面|every aspect of the plan|計画のあらゆる側面
+assess|動|評価する|assess the situation|状況を評価する
+assessment|名|評価、査定|a risk assessment|リスク評価
+assign|動|割り当てる、任命する|assign a task|仕事を割り当てる
+assume|動|引き受ける、仮定する|assume responsibility|責任を引き受ける
+assumption|名|仮定、前提|based on the assumption|その前提に基づいて
+attribute|動|〜のせいにする、帰する|attribute success to teamwork|成功をチームワークに帰する
+circumstance|名|状況、事情|under the circumstances|このような状況下で
+commence|動|開始する|commence operations|操業を開始する
+comprehend|動|理解する|comprehend complex data|複雑なデータを理解する
+comprehensive|形|包括的な|a comprehensive guide|包括的なガイド
+conclude|動|結論づける、終える|conclude the meeting|会議を締めくくる
+conduct|動|実施する|conduct a survey|調査を実施する
+consequence|名|結果、影響|serious consequences|深刻な結果
+consolidate|動|統合する、強化する|consolidate two offices|2つのオフィスを統合する
+consult|動|相談する|consult a legal expert|法律の専門家に相談する
+convey|動|伝える|convey a clear message|明確なメッセージを伝える
+criterion|名|基準（複: criteria）|meet the criteria|基準を満たす
+crucial|形|極めて重要な|a crucial decision|極めて重要な決定
+decline|動|減少する、丁重に断る|decline an invitation|招待を断る
+demonstrate|動|実証する、実演する|demonstrate the new device|新機器を実演する
+derive|動|得る、由来する|derive benefits from|〜から利益を得る
+designate|動|指定する、任命する|designate a project leader|プロジェクトリーダーを指名する
+determine|動|決定する、突き止める|determine the cause|原因を突き止める
+dimension|名|寸法、側面|check the dimensions|寸法を確認する
+diminish|動|減少する、弱める|diminish in value|価値が下がる
+discrepancy|名|不一致、食い違い|a discrepancy in the figures|数字の食い違い
+distinction|名|区別、違い|a clear distinction|明確な区別
+diverse|形|多様な|a diverse workforce|多様な労働力
+diversify|動|多様化する|diversify our portfolio|ポートフォリオを多様化する
+eliminate|動|排除する|eliminate unnecessary steps|不要な手順を省く
+emerge|動|現れる、台頭する|emerge as a leader|リーダーとして台頭する
+emphasis|名|強調、重点|place emphasis on quality|品質に重点を置く
+endorse|動|支持する、推奨する|endorse a product|製品を推奨する
+enhance|動|高める、向上させる|enhance user experience|顧客体験を高める
+equivalent|形|同等の|an equivalent amount|同等の金額
+exceed|動|超える|exceed expectations|期待を超える
+exception|名|例外|without exception|例外なく
+extent|名|程度、範囲|to some extent|ある程度まで
+facilitate|動|促進する、容易にする|facilitate communication|意思疎通を円滑にする
+factor|名|要因|a key factor|重要な要因
+feasible|形|実行可能な|a feasible solution|実行可能な解決策
+feature|名|特徴、機能|a standout feature|際立った特徴
+fluctuate|動|変動する|prices fluctuate daily|価格は日々変動する
+foster|動|育成する、促進する|foster a positive culture|前向きな文化を育む
+framework|名|枠組み|a legal framework|法的枠組み
+generate|動|生み出す、発生させる|generate revenue|収益を生み出す
+highlight|動|強調する|highlight key achievements|主な成果を強調する
+identify|動|特定する|identify potential risks|潜在的リスクを特定する
+impact|名|影響|a positive impact|良い影響
+incorporate|動|組み込む、取り入れる|incorporate user feedback|利用者の声を取り入れる
+inevitable|形|避けられない|an inevitable delay|避けられない遅延
+initiate|動|始める|initiate a discussion|議論を開始する
+initiative|名|新たな取り組み、主導権|a green initiative|環境への取り組み
+innovative|形|革新的な|an innovative approach|革新的な手法
+insight|名|洞察、見識|valuable insights|貴重な洞察
+integrate|動|統合する|integrate the two systems|2つのシステムを統合する
+interpret|動|解釈する、通訳する|interpret the results|結果を解釈する
+justify|動|正当化する|justify the high cost|高コストを正当化する
+maximize|動|最大化する|maximize profits|利益を最大化する
+measure|名|対策、措置|take preventive measures|予防措置を講じる
+minimize|動|最小限に抑える|minimize risks|リスクを最小限に抑える
+modify|動|修正する、変更する|modify the original plan|当初の計画を修正する
+monitor|動|監視する、経過を見る|monitor progress closely|進捗を綿密に監視する
+objective|名|目標、目的|our primary objective|当社の主目的
+obstacle|名|障害|overcome an obstacle|障害を乗り越える
+optimize|動|最適化する|optimize performance|性能を最適化する
+outcome|名|結果、成果|a favorable outcome|好ましい結果
+oversee|動|監督する|oversee daily operations|日常業務を監督する
+overview|名|概要|a brief overview|簡単な概要
+perspective|名|視点、見方|a global perspective|国際的な視点
+phenomenon|名|現象|a growing phenomenon|拡大する現象
+portion|名|一部分|a large portion of the budget|予算の大部分
+priority|名|優先事項|our top priority|最優先事項
+prominent|形|著名な、目立つ|a prominent figure|著名な人物
+prospect|名|見込み、見通し|career prospects|キャリアの見通し
+pursue|動|追求する|pursue a new career|新しいキャリアを追求する
+reflect|動|反映する|reflect market trends|市場動向を反映する
+reinforce|動|強化する|reinforce the brand image|ブランドイメージを強化する
+relevant|形|関連のある|relevant work experience|関連する職務経験
+reputation|名|評判|a solid reputation|確固たる評判
+reveal|動|明らかにする|reveal surprising facts|驚くべき事実を明かす
+revise|動|見直す、改訂する|revise the budget|予算を見直す
+scope|名|範囲、領域|the scope of the project|プロジェクトの範囲
+sector|名|部門、分野|the manufacturing sector|製造部門
+seek|動|求める、探す|seek professional advice|専門家の助言を求める
+stabilize|動|安定させる|stabilize the market|市場を安定させる
+streamline|動|効率化する、合理化する|streamline the process|工程を合理化する
+substantiate|動|裏付ける、実証する|substantiate the findings|調査結果を裏付ける
+surpass|動|上回る、しのぐ|surpass the sales target|売上目標を上回る
+      `,
+      u10: `
+accommodate|動|収容する、要望に応じる|accommodate up to 80 guests|最大80名を収容する
+accrue|動|生じる、蓄積する|accrue annual leave days|年次休暇が蓄積する
+adjourn|動|閉会する、休会する|adjourn the meeting at five|5時に会議を閉会する
+adhere|動|順守する、忠実に従う|adhere strictly to guidelines|指針を厳格に守る
+advocate|動|主張する、支持する|advocate sustainable practices|持続可能な慣行を推奨する
+affiliate|名|提携会社、関連会社|a regional affiliate|地域の関連会社
+albeit|接|〜とはいえ、〜だけれども|effective, albeit expensive|高価ではあるが効果的
+align|動|合わせる、一致させる|align goals with strategy|目標を戦略と一致させる
+alleviate|動|軽減する、和らげる|alleviate traffic congestion|交通渋滞を緩和する
+ambiguous|形|曖昧な|an ambiguous statement|曖昧な発言
+amend|動|修正する、改正する|amend the existing policy|現行の方針を改正する
+voucher|名|引換券、バウチャー|redeem a gift voucher|ギフト券を引き換える
+annex|名|別館、付属書|the newly built east annex|新築の東別館
+appeal|動|訴える、魅力的である|appeal to younger buyers|若年層の購買層に訴える
+appoint|動|任命する、指名する|appoint a new director|新しい役員を任命する
+ascertain|動|確かめる、突き止める|ascertain the exact cause|正確な原因を突き止める
+assure|動|保証する、安心させる|assure clients of quality|顧客に品質を保証する
+attain|動|達成する、到達する|attain certification status|認定資格を取得する
+avert|動|防ぐ、回避する|avert a supply shortage|供給不足を回避する
+benchmark|名|基準、指標|set an industry benchmark|業界の基準を設定する
+bolster|動|強化する、支える|bolster investor confidence|投資家の信頼を強化する
+boost|動|押し上げる、高める|boost brand awareness|ブランド認知度を高める
+breach|名|違反、不履行|a breach of contract|契約違反
+sustain|動|維持する、持続させる|sustain steady growth|着実な成長を持続する
+cease|動|中止する、終わる|cease operations next month|来月操業を停止する
+certify|動|証明する、認定する|certify product safety|製品の安全性を認証する
+cite|動|引用する、挙げる|cite recent survey figures|最近の調査数字を挙げる
+coincide|動|同時に起こる、一致する|coincide with the holiday|祝日と重なる
+commemorate|動|記念する|commemorate the anniversary|記念日を祝う
+commend|動|称賛する|commend staff for hard work|社員の努力を称賛する
+compatible|形|互換性のある|compatible with all devices|全機器と互換性がある
+compelling|形|説得力のある|a compelling argument|説得力のある議論
+compile|動|まとめる、編集する|compile a detailed report|詳細な報告書をまとめる
+complement|動|補完する、引き立てる|complement the main line|主力製品を補完する
+complimentary|形|無料の、敬意を表す|complimentary breakfast|無料朝食
+compliment|動|褒める、称賛する|compliment the service|接客サービスを褒める
+comprise|動|構成される、含む|comprise five divisions|5つの部門から成る
+concise|形|簡潔な|a concise summary|簡潔な要約
+concur|動|同意する、一致する|concur with the findings|調査結果に同意する
+conducive|形|〜に役立つ、良い影響を与える|conducive to productivity|生産性に良い影響を与える
+confer|動|協議する、授与する|confer with colleagues|同僚と協議する
+configure|動|設定する、構成する|configure security settings|セキュリティ設定を行う
+conform|動|適合する、従う|conform to safety codes|安全基準に適合する
+consensus|名|合意、総意|reach a broad consensus|幅広い合意に達する
+contingency|名|不測の事態|a contingency plan|緊急時対応計画
+convene|動|招集する、集まる|convene an urgent board meeting|緊急役員会を招集する
+credible|形|信頼できる|a credible news source|信頼できる情報源
+cumulative|形|累積の、累計の|cumulative sales figures|累計売上高
+sponsor|動|後援する、スポンサーになる|sponsor a charity event|慈善イベントを後援する
+deem|動|みなす|deem it necessary|それが必要とみなす
+defer|動|延期する、従う|defer the decision|決定を先延ばしにする
+deficit|名|赤字、不足|a budget deficit|財政赤字
+deploy|動|配置する、展開する|deploy updated software|更新版ソフトを展開する
+depreciate|動|価値が下がる、減価償却する|assets depreciate over time|資産は時間とともに価値が下がる
+deteriorate|動|悪化する、劣化する|deteriorating road conditions|悪化する道路状況
+devise|動|考案する、工夫する|devise a backup strategy|代替戦略を考案する
+differentiate|動|差別化する、区別する|differentiate our brand|自社ブランドを差別化する
+diligent|形|勤勉な|a diligent worker|勤勉な労働者
+disclose|動|開示する、公表する|disclose financial data|財務データを開示する
+discontinue|動|製造・販売を中止する|discontinue an old line|旧モデルの販売を中止する
+discretion|名|裁量、慎重さ|at your own discretion|ご自身の裁量で
+disrupt|動|混乱させる、中断する|disrupt supply chains|供給網を混乱させる
+disseminate|動|広める、普及させる|disseminate information|情報を普及させる
+drastic|形|抜本的な、思い切った|take drastic measures|抜本的な措置を講じる
+durable|形|耐久性のある|durable outdoor fabrics|耐久性のある屋外生地
+elevate|動|高める、引き上げる|elevate service standards|サービス水準を引き上げる
+utilize|動|活用する|utilize available resources|利用可能な資源を活用する
+enroll|動|登録する、入会する|enroll in a workshop|ワークショップに登録する
+entail|動|伴う、必要とする|entail significant risk|大きなリスクを伴う
+entitle|動|資格・権利を与える|entitle members to discounts|会員に割引の権利を与える
+exempt|形|免除された|be exempt from tax|税を免除される
+exhaustive|形|徹底的な、網羅的な|an exhaustive investigation|徹底的な調査
+expedite|動|促進する、早める|expedite the approval process|承認手続きを早める
+explicit|形|明確な、明示的な|explicit instructions|明確な指示
+finalize|動|最終決定する|finalize the travel plans|旅行計画を最終決定する
+flaw|名|欠陥、不備|a minor flaw in the design|設計の小さな欠陥
+foresee|動|予見する|foresee higher sales|売上増加を予見する
+forfeit|動|没収される、失う|forfeit the deposit|保証金を失う
+formulate|動|策定する、考案する|formulate a clear policy|明確な方針を策定する
+forthcoming|形|今度の、率直な|the forthcoming release|今度のリリース
+fulfill|動|満たす、果たす|fulfill all customer orders|全注文を履行する
+furnish|動|備え付ける、提供する|furnish written proof|書面の証拠を提出する
+gauge|動|測る、判断する|gauge customer interest|顧客の関心を測る
+hamper|動|妨げる|hamper economic recovery|景気回復を妨げる
+imperative|形|不可欠な、緊急の|it is imperative to act|行動することが不可欠だ
+incur|動|（費用・損失を）被る|incur additional charges|追加料金が発生する
+indispensable|形|不可欠な|an indispensable asset|不可欠な資産
+mitigate|動|緩和する、軽減する|mitigate financial risk|財務リスクを軽減する
+obsolete|形|時代遅れの、廃れた|obsolete technology|時代遅れの技術
+offset|動|相殺する、埋め合わせる|offset rising fuel costs|燃料費の上昇を相殺する
+outperform|動|上回る、しのぐ|outperform market estimates|市場予想を上回る
+overhaul|動|全面的に見直す、徹底点検する|overhaul the billing system|請求システムを全面刷新する
+preliminary|形|予備の、事前の|preliminary results|暫定結果
+prioritize|動|優先順位をつける|prioritize urgent inquiries|緊急の問い合わせを優先する
+proficient|形|熟達した|proficient in English|英語に堪能な
+prohibit|動|禁止する|prohibit unauthorized access|不正アクセスを禁止する
+stringent|形|厳格な|stringent quality standards|厳格な品質基準
+tentative|形|仮の、暫定的な|a tentative schedule|仮のスケジュール
+turnover|名|離職率、売上高|reduce employee turnover|社員の離職率を下げる
+withdraw|動|引き出す、撤回する|withdraw an earlier offer|以前の提案を撤回する
+      `
+    };
+
+    // 内蔵単語データをパースして配列化
+    function buildBuiltinWords() {
+      const words = [];
+      let globalIdx = 1;
+      for (const unitId of Object.keys(RAW_WORD_DATA)) {
+        const lines = RAW_WORD_DATA[unitId].trim().split('\n').map(l => l.trim()).filter(Boolean);
+        lines.forEach((line, idx) => {
+          const [word, pos, meaning, phraseEn, phraseJa] = line.split('|');
+          words.push({
+            id: `${unitId}_${idx + 1}`,
+            unitId,
+            word: (word || '').trim(),
+            pos: (pos || '他').trim(),
+            meaning: (meaning || '').trim(),
+            phraseEn: (phraseEn || '').trim(),
+            phraseJa: (phraseJa || '').trim(),
+            isCustom: false,
+          });
+          globalIdx++;
+        });
+      }
+      return words;
+    }
+
+    const BUILTIN_WORDS = buildBuiltinWords();
+
+    // =========================================================================
+    // 2. アプリ状態管理 & localStorage 永続化
+    // =========================================================================
+    const STORAGE_KEY = 'toeic_selfjudge_v1';
+    const CURRENT_DATA_VERSION = 2;
+
+    const DEFAULT_STATE = {
+      dataVersion: CURRENT_DATA_VERSION,
+      theme: 'light', // 'light' | 'dark'
+      // progress[wordId] = { status: 'unseen'|'x'|'tri'|'maru', streak: 0, lastReviewedAt: ms, nextReviewAt: ms }
+      progress: {},
+      customUnits: [], // [{ id: 'cu_1', name: 'マイ単語帳', level: 'カスタム', desc: '' }]
+      customWords: [], // [{ id: 'cw_1', unitId: 'u1'|'cu_1', word, pos, meaning, phraseEn, phraseJa, isCustom: true }]
+      editedBuiltins: {}, // { [wordId]: { word, pos, meaning, phraseEn, phraseJa } }
+      deletedBuiltins: [], // [wordId]
+      settings: {
+        quizCount: 10,
+        showFrontPhrase: false,
+      },
+      stats: {
+        dailyCounts: {}, // { 'YYYY-MM-DD': count }
+      },
+    };
+
+    let needsMigrationSave = false;
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        const loaded = {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          stats: { ...DEFAULT_STATE.stats, ...(parsed.stats || {}) },
+        };
+        // 内蔵単語IDの再構成に伴い、旧バージョンの内蔵単語進捗のみ安全にクリア（カスタム単語・設定は保持）
+        if (!parsed.dataVersion || parsed.dataVersion < CURRENT_DATA_VERSION) {
+          const keptProgress = {};
+          for (const [wid, prog] of Object.entries(loaded.progress || {})) {
+            if (wid.startsWith('cw_')) keptProgress[wid] = prog;
+          }
+          loaded.progress = keptProgress;
+          loaded.editedBuiltins = {};
+          loaded.deletedBuiltins = [];
+          loaded.dataVersion = CURRENT_DATA_VERSION;
+          needsMigrationSave = true;
+        }
+        return loaded;
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('保存に失敗しました（ストレージ容量を確認してください）');
+      }
+    }
+
+    // 全ユニット取得
+    function getAllUnits() {
+      return [...BUILTIN_UNITS, ...state.customUnits];
+    }
+
+    // 全単語取得（編集・削除を反映）
+    function getAllWords() {
+      const deletedSet = new Set(state.deletedBuiltins || []);
+      const builtins = BUILTIN_WORDS
+        .filter(w => !deletedSet.has(w.id))
+        .map(w => state.editedBuiltins[w.id] ? { ...w, ...state.editedBuiltins[w.id] } : w);
+      return [...builtins, ...(state.customWords || [])];
+    }
+
+    function getWordProgress(wordId) {
+      const p = state.progress[wordId];
+      if (!p) {
+        return {
+          status: 'unseen',
+          streak: 0,
+          everStruggled: false,
+          weakOrigin: null,
+          lastReviewedAt: null,
+          nextReviewAt: null,
+        };
+      }
+      return {
+        status: p.status || 'unseen',
+        streak: typeof p.streak === 'number' ? p.streak : 0,
+        everStruggled: Boolean(p.everStruggled),
+        weakOrigin: p.weakOrigin === 'x' || p.weakOrigin === 't' ? p.weakOrigin : null,
+        lastReviewedAt: p.lastReviewedAt || null,
+        nextReviewAt: p.nextReviewAt || null,
+      };
+    }
+
+    // 今日の日付キー (YYYY-MM-DD)（端末のローカル時刻ベース）
+    function getTodayKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // 今日の学習回数を加算
+    function incrementTodayCount() {
+      const key = getTodayKey();
+      if (!state.stats || typeof state.stats !== 'object') {
+        state.stats = { dailyCounts: {} };
+      }
+      if (!state.stats.dailyCounts || typeof state.stats.dailyCounts !== 'object') {
+        state.stats.dailyCounts = {};
+      }
+      state.stats.dailyCounts[key] = (state.stats.dailyCounts[key] || 0) + 1;
+    }
+
+    // 連続学習日数を計算（今日まだ未学習の場合は昨日から遡る）
+    function getStreakDays() {
+      const counts = (state.stats && state.stats.dailyCounts) || {};
+      let streak = 0;
+      const cursor = new Date();
+      if (!counts[getTodayKey(cursor)]) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while ((counts[getTodayKey(cursor)] || 0) > 0) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    // 忘却曲線ベースの評価更新（一発〇 vs △→〇 vs ×→〇 で間隔を分離）
+    const MARU_INTERVAL_DAYS_BY_ORIGIN = {
+      x: [1, 3, 7, 14, 30],   // ×→〇: 最もこまめに出題
+      t: [2, 5, 10, 21, 45],  // △→〇: 中間の間隔
+      none: [14, 30, 60, 90], // 一発〇: 大きく間隔を空ける
+    };
+
+    function getMaruIntervalDays(prevProgress) {
+      const originKey = prevProgress.weakOrigin === 'x'
+        ? 'x'
+        : (prevProgress.weakOrigin === 't' ? 't' : 'none');
+      const table = MARU_INTERVAL_DAYS_BY_ORIGIN[originKey];
+      const nextStreak = prevProgress.status === 'maru' ? prevProgress.streak + 1 : 1;
+      return {
+        nextStreak,
+        intervalDays: table[Math.min(nextStreak - 1, table.length - 1)],
+        originKey,
+      };
+    }
+
+    function getMaruOriginLabel(progress) {
+      if (progress.status !== 'maru') return '';
+      if (progress.weakOrigin === 'x') return '×→〇';
+      if (progress.weakOrigin === 't') return '△→〇';
+      return '一発〇';
+    }
+
+    function maruOriginBadgeHtml(progress) {
+      if (progress.status !== 'maru') return '';
+      if (progress.weakOrigin === 'x') {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 whitespace-nowrap">×→〇</span>`;
+      }
+      if (progress.weakOrigin === 't') {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 whitespace-nowrap">△→〇</span>`;
+      }
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 whitespace-nowrap">一発〇</span>`;
+    }
+
+    function updateWordStatus(wordId, newStatus, recordActivity = true) {
+      const prev = { ...getWordProgress(wordId) };
+      const now = Date.now();
+      let next = { ...prev, status: newStatus, lastReviewedAt: now };
+
+      if (newStatus === 'maru') {
+        const { nextStreak, intervalDays } = getMaruIntervalDays(prev);
+        next.streak = nextStreak;
+        next.nextReviewAt = now + intervalDays * 24 * 60 * 60 * 1000;
+      } else if (newStatus === 'tri') {
+        next.everStruggled = true;
+        next.weakOrigin = prev.weakOrigin === 'x' ? 'x' : 't';
+        next.streak = 0;
+        next.nextReviewAt = now;
+      } else if (newStatus === 'x') {
+        next.everStruggled = true;
+        next.weakOrigin = 'x';
+        next.streak = 0;
+        next.nextReviewAt = 0;
+      } else {
+        // unseen
+        next = {
+          status: 'unseen',
+          streak: 0,
+          everStruggled: false,
+          weakOrigin: null,
+          lastReviewedAt: null,
+          nextReviewAt: null,
+        };
+      }
+
+      state.progress[wordId] = next;
+      if (recordActivity && newStatus !== 'unseen') {
+        incrementTodayCount();
+      }
+      saveState();
+      return prev;
+    }
+
+    // =========================================================================
+    // 3. UI ヘルパー（テーマ・トースト・品詞バッジ・確認モーダル）
+    // =========================================================================
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    function showConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('confirmCancelBtn').onclick = cleanup;
+      document.getElementById('confirmOkBtn').onclick = () => {
+        cleanup();
+        onOk();
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function posBadgeHtml(pos) {
+      const styles = {
+        '名': 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+        '動': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+        '形': 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300',
+        '副': 'bg-teal-100 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300',
+        '前': 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
+        '接': 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300',
+        '他': 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+      };
+      const cls = styles[pos] || styles['他'];
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${cls}">${escapeHtml(pos)}</span>`;
+    }
+
+    function statusBadgeHtml(status) {
+      if (status === 'maru') return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-bold text-xs">〇</span>`;
+      if (status === 'tri') return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 font-bold text-xs">△</span>`;
+      if (status === 'x') return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-bold text-xs">×</span>`;
+      return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold text-[10px]">未</span>`;
+    }
+
+    function calcStats(words) {
+      let maru = 0, maruFirst = 0, maruRecovered = 0, tri = 0, x = 0, unseen = 0;
+      for (const w of words) {
+        const p = getWordProgress(w.id);
+        if (p.status === 'maru') {
+          maru++;
+          if (p.weakOrigin === 'x' || p.weakOrigin === 't') maruRecovered++;
+          else maruFirst++;
+        } else if (p.status === 'tri') {
+          tri++;
+        } else if (p.status === 'x') {
+          x++;
+        } else {
+          unseen++;
+        }
+      }
+      return { total: words.length, maru, maruFirst, maruRecovered, tri, x, unseen };
+    }
+
+    function progressBarHtml(st) {
+      if (st.total === 0) return `<div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"></div>`;
+      const pMaru = (st.maru / st.total) * 100;
+      const pTri = (st.tri / st.total) * 100;
+      const pX = (st.x / st.total) * 100;
+      return `
+        <div class="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
+          <div style="width:${pMaru}%" class="bg-emerald-500 transition-all duration-300"></div>
+          <div style="width:${pTri}%" class="bg-amber-400 transition-all duration-300"></div>
+          <div style="width:${pX}%" class="bg-rose-500 transition-all duration-300"></div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. ルーティング & 画面描画
+    // =========================================================================
+    let currentView = 'home'; // 'home' | 'input' | 'quiz' | 'result' | 'manage'
+
+    // インプット画面の状態
+    let inputState = {
+      unitId: 'all',
+      statuses: new Set(['all']),
+      search: '',
+      redSheet: false,
+      revealedIds: new Set(),
+    };
+
+    // クイズ画面の状態
+    let baseQuizConfig = null; // 通常セット開始時の元設定（復習では絶対に上書きしない）
+    let quizState = {
+      unitId: 'all',
+      queue: [],
+      index: 0,
+      revealed: false,
+      history: [], // [{ word, prevProgress, chosenStatus }]
+      filterMode: 'smart',
+      selectedStatuses: ['unseen', 'x', 'tri'],
+      count: 10,
+      isReview: false,
+    };
+
+    document.getElementById('headerHomeBtn').addEventListener('click', () => renderHome());
+    document.getElementById('openManageBtn').addEventListener('click', () => renderManage());
+
+    // -------------------------------------------------------------------------
+    // 4-1. ホーム画面
+    // -------------------------------------------------------------------------
+    function renderHome() {
+      currentView = 'home';
+      document.body.classList.remove('in-quiz');
+      const allWords = getAllWords();
+      const totalSt = calcStats(allWords);
+      const todayCount = state.stats.dailyCounts[getTodayKey()] || 0;
+      const streakDays = getStreakDays();
+      const units = getAllUnits();
+
+      const unitCardsHtml = units.map(u => {
+        const uWords = allWords.filter(w => w.unitId === u.id);
+        const st = calcStats(uWords);
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div>
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">${escapeHtml(u.level)}</span>
+                  <span class="text-xs text-slate-400 font-medium">${st.total}語</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold">${escapeHtml(u.name)}</h3>
+                ${u.desc ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(u.desc)}</p>` : ''}
+              </div>
+            </div>
+            ${progressBarHtml(st)}
+            <div class="flex items-center justify-between text-[11px] font-semibold mt-2 mb-3 text-slate-500 dark:text-slate-400">
+              <span class="text-emerald-600 dark:text-emerald-400" title="一発〇 ${st.maruFirst} / 復習〇 ${st.maruRecovered}">〇 ${st.maru}${st.maruRecovered > 0 ? `<span class="text-[10px] font-normal opacity-80"> (復${st.maruRecovered})</span>` : ''}</span>
+              <span class="text-amber-600 dark:text-amber-400">△ ${st.tri}</span>
+              <span class="text-rose-600 dark:text-rose-400">× ${st.x}</span>
+              <span>未 ${st.unseen}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openInputMode('${u.id}')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                インプット
+              </button>
+              <button onclick="openQuizConfig('${u.id}')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition">
+                クイズ
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('mainView').innerHTML = `
+        <div class="space-y-4 fade-in">
+          <!-- 全体サマリー -->
+          <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">全体の習得状況</div>
+                <div class="text-2xl font-extrabold tracking-tight mt-0.5">
+                  ${totalSt.maru} <span class="text-sm font-semibold text-slate-400">/ ${totalSt.total} 語習得</span>
+                </div>
+              </div>
+              <div class="flex gap-2 text-center">
+                <div class="px-3 py-1.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50">
+                  <div class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">今日</div>
+                  <div class="text-base font-extrabold text-indigo-700 dark:text-indigo-200">${todayCount}</div>
+                </div>
+                <div class="px-3 py-1.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50">
+                  <div class="text-[10px] font-semibold text-amber-600 dark:text-amber-300">連続</div>
+                  <div class="text-base font-extrabold text-amber-700 dark:text-amber-200">${streakDays}日</div>
+                </div>
+              </div>
+            </div>
+            ${progressBarHtml(totalSt)}
+            <div class="grid grid-cols-4 gap-2 mt-3 text-center">
+              <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40" title="一発〇 ${totalSt.maruFirst} / 復習〇 ${totalSt.maruRecovered}">
+                <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">〇 完璧</div>
+                <div class="text-sm font-extrabold text-emerald-800 dark:text-emerald-200">${totalSt.maru}</div>
+                <div class="text-[9px] text-emerald-700/80 dark:text-emerald-300/80 leading-tight mt-0.5 whitespace-nowrap">一発${totalSt.maruFirst}/復${totalSt.maruRecovered}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40">
+                <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">△ 惜しい</div>
+                <div class="text-sm font-extrabold text-amber-800 dark:text-amber-200">${totalSt.tri}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40">
+                <div class="text-[11px] font-bold text-rose-700 dark:text-rose-300">× 不明</div>
+                <div class="text-sm font-extrabold text-rose-800 dark:text-rose-200">${totalSt.x}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">未学習</div>
+                <div class="text-sm font-extrabold text-slate-700 dark:text-slate-200">${totalSt.unseen}</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 全ユニット横断（全体モード） -->
+          <section class="bg-gradient-to-br from-indigo-600 to-violet-600 rounded-3xl p-5 text-white shadow-md">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md bg-white/20 text-[11px] font-bold mb-1">全範囲</span>
+                <h2 class="text-lg font-extrabold">全ユニット横断モード</h2>
+                <p class="text-xs text-indigo-100">全${totalSt.total}語からまとめてインプット・弱点克服クイズ</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="openInputMode('all')" class="py-3 rounded-2xl bg-white/15 hover:bg-white/25 font-bold text-sm backdrop-blur-xs transition">
+                全体インプット
+              </button>
+              <button onclick="openQuizConfig('all')" class="py-3 rounded-2xl bg-white text-indigo-700 hover:bg-indigo-50 font-extrabold text-sm shadow-sm transition">
+                全体クイズ
+              </button>
+            </div>
+          </section>
+
+          <!-- ユニット一覧 -->
+          <section>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5 px-1">ユニット別学習</h2>
+            <div class="space-y-3">
+              ${unitCardsHtml}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4-2. インプットモード（一覧閲覧・赤シート・直接判定変更）
+    // -------------------------------------------------------------------------
+    function openInputMode(unitId) {
+      inputState.unitId = unitId;
+      inputState.statuses = new Set(['all']);
+      inputState.search = '';
+      inputState.revealedIds = new Set();
+      renderInputMode();
+    }
+
+    function toggleInputStatusFilter(st) {
+      if (st === 'all') {
+        inputState.statuses = new Set(['all']);
+      } else {
+        inputState.statuses.delete('all');
+        if (inputState.statuses.has(st)) inputState.statuses.delete(st);
+        else inputState.statuses.add(st);
+        if (inputState.statuses.size === 0) inputState.statuses.add('all');
+      }
+      renderInputMode();
+    }
+
+    function renderInputMode() {
+      currentView = 'input';
+      document.body.classList.remove('in-quiz');
+      const allWords = getAllWords();
+      const unitObj = inputState.unitId === 'all' ? null : getAllUnits().find(u => u.id === inputState.unitId);
+      const title = unitObj ? unitObj.name : '全ユニット横断（全体）';
+
+      let words = inputState.unitId === 'all' ? allWords : allWords.filter(w => w.unitId === inputState.unitId);
+
+      // ステータス絞り込み
+      if (!inputState.statuses.has('all')) {
+        words = words.filter(w => {
+          const p = getWordProgress(w.id);
+          if (inputState.statuses.has(p.status)) return true;
+          if (inputState.statuses.has('recovered') && p.status === 'maru' && (p.weakOrigin === 'x' || p.weakOrigin === 't')) {
+            return true;
+          }
+          return false;
+        });
+      }
+
+      // 検索絞り込み
+      const q = inputState.search.trim().toLowerCase();
+      if (q) {
+        words = words.filter(w =>
+          w.word.toLowerCase().includes(q) ||
+          w.meaning.toLowerCase().includes(q) ||
+          (w.phraseEn || '').toLowerCase().includes(q)
+        );
+      }
+
+      const chip = (key, label) => {
+        const active = inputState.statuses.has(key);
+        const cls = active
+          ? 'bg-indigo-600 text-white border-indigo-600'
+          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+        return `<button onclick="toggleInputStatusFilter('${key}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${cls}">${label}</button>`;
+      };
+
+      const listHtml = words.length === 0
+        ? `<div class="text-center py-12 text-slate-400 text-sm">該当する単語がありません</div>`
+        : words.map(w => {
+            const p = getWordProgress(w.id);
+            const isHidden = inputState.redSheet && !inputState.revealedIds.has(w.id);
+            const hideCls = isHidden ? 'red-sheet-hidden' : '';
+            const btnCls = (s, activeColor) => p.status === s
+              ? `${activeColor} text-white shadow-xs`
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
+            return `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex-1 cursor-pointer" onclick="toggleRevealWord('${w.id}')">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-lg font-extrabold tracking-tight">${escapeHtml(w.word)}</span>
+                      ${posBadgeHtml(w.pos)}
+                      ${maruOriginBadgeHtml(p)}
+                    </div>
+                    <div class="mt-1.5 text-sm font-bold text-slate-800 dark:text-slate-100 inline-block px-1 ${hideCls}">
+                      ${escapeHtml(w.meaning)}
+                    </div>
+                    ${w.phraseEn ? `
+                      <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(w.phraseEn)}</div>
+                        ${w.phraseJa ? `<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 inline-block px-1 ${hideCls}">${escapeHtml(w.phraseJa)}</div>` : ''}
+                      </div>
+                    ` : ''}
+                  </div>
+                  <div class="flex flex-col items-end gap-1.5 shrink-0">
+                    <div class="flex gap-1">
+                      <button onclick="setInputWordStatus('${w.id}','x')" class="w-8 h-8 rounded-xl text-xs font-extrabold transition ${btnCls('x','bg-rose-500')}">×</button>
+                      <button onclick="setInputWordStatus('${w.id}','tri')" class="w-8 h-8 rounded-xl text-xs font-extrabold transition ${btnCls('tri','bg-amber-500')}">△</button>
+                      <button onclick="setInputWordStatus('${w.id}','maru')" class="w-8 h-8 rounded-xl text-xs font-extrabold transition ${btnCls('maru','bg-emerald-500')}">〇</button>
+                    </div>
+                    <button onclick="openEditWordModal('${w.id}')" class="text-[11px] text-slate-400 hover:text-indigo-500 px-1">編集</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      document.getElementById('mainView').innerHTML = `
+        <div class="space-y-3 fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="renderHome()" class="px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-bold">← ホーム</button>
+            <button onclick="openQuizConfig('${inputState.unitId}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-xs">この範囲でクイズ</button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold">${escapeHtml(title)}</h2>
+              <span class="text-xs font-bold text-slate-400">${words.length}語</span>
+            </div>
+
+            <input id="inputSearchBox" type="text" value="${escapeHtml(inputState.search)}" placeholder="英単語・意味で検索..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+            <div class="flex flex-wrap gap-1.5">
+              ${chip('all', 'すべて')}
+              ${chip('unseen', '未学習')}
+              ${chip('x', '× 不明')}
+              ${chip('tri', '△ 惜しい')}
+              ${chip('maru', '〇 完璧')}
+              ${chip('recovered', '×→〇・△→〇')}
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">訳を隠す（赤シート風・タップで表示）</div>
+              <button onclick="toggleRedSheet()" class="px-3 py-1 rounded-xl text-xs font-bold transition ${inputState.redSheet ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                ${inputState.redSheet ? 'ON（隠す）' : 'OFF'}
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+
+      const searchEl = document.getElementById('inputSearchBox');
+      searchEl.addEventListener('input', (e) => {
+        inputState.search = e.target.value;
+        const pos = e.target.selectionStart;
+        renderInputMode();
+        const nextEl = document.getElementById('inputSearchBox');
+        nextEl.focus();
+        nextEl.setSelectionRange(pos, pos);
+      });
+    }
+
+    function toggleRedSheet() {
+      inputState.redSheet = !inputState.redSheet;
+      inputState.revealedIds.clear();
+      renderInputMode();
+    }
+
+    function toggleRevealWord(wordId) {
+      if (!inputState.redSheet) return;
+      if (inputState.revealedIds.has(wordId)) inputState.revealedIds.delete(wordId);
+      else inputState.revealedIds.add(wordId);
+      renderInputMode();
+    }
+
+    function setInputWordStatus(wordId, status) {
+      const prev = getWordProgress(wordId).status;
+      updateWordStatus(wordId, prev === status ? 'unseen' : status, prev !== status);
+      renderInputMode();
+    }
+
+    // -------------------------------------------------------------------------
+    // 4-3. クイズ設定モーダル & 忘却曲線・重み付け抽選
+    // -------------------------------------------------------------------------
+    let pendingQuizUnitId = 'all';
+
+    function openQuizConfig(unitId) {
+      pendingQuizUnitId = unitId;
+      const u = unitId === 'all' ? null : getAllUnits().find(x => x.id === unitId);
+      document.getElementById('quizConfigTargetLabel').textContent = u ? u.name : '全ユニット横断（全体）';
+
+      const countInput = document.getElementById('quizCustomCount');
+      countInput.value = state.settings.quizCount || 10;
+      syncQuizCountButtons(Number(countInput.value));
+
+      document.getElementById('showFrontPhraseToggle').checked = !!state.settings.showFrontPhrase;
+
+      const modal = document.getElementById('quizConfigModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQuizConfig() {
+      const modal = document.getElementById('quizConfigModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function syncQuizCountButtons(val) {
+      document.querySelectorAll('.quiz-count-btn').forEach(btn => {
+        const isMatch = Number(btn.dataset.count) === val;
+        btn.className = `quiz-count-btn py-2 rounded-xl text-sm font-bold border transition ${
+          isMatch
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+        }`;
+      });
+    }
+
+    document.querySelectorAll('.quiz-count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = Number(btn.dataset.count);
+        document.getElementById('quizCustomCount').value = c;
+        syncQuizCountButtons(c);
+      });
+    });
+
+    document.getElementById('quizCustomCount').addEventListener('input', (e) => {
+      syncQuizCountButtons(Number(e.target.value));
+    });
+
+    document.getElementById('startQuizConfirmBtn').addEventListener('click', () => {
+      const count = Math.max(1, Math.min(2000, Number(document.getElementById('quizCustomCount').value) || 10));
+      const filterMode = document.querySelector('input[name="quizFilterMode"]:checked').value;
+      const selectedStatuses = Array.from(document.querySelectorAll('.quiz-status-cb:checked')).map(cb => cb.value);
+      const showFrontPhrase = document.getElementById('showFrontPhraseToggle').checked;
+
+      if (filterMode === 'custom' && selectedStatuses.length === 0) {
+        showToast('出題するステータスを1つ以上選んでください');
+        return;
+      }
+
+      state.settings.quizCount = count;
+      state.settings.showFrontPhrase = showFrontPhrase;
+      saveState();
+
+      closeQuizConfig();
+      startQuizSession({
+        unitId: pendingQuizUnitId,
+        count,
+        filterMode,
+        selectedStatuses,
+      });
+    });
+
+    // 重み付き非復元ランダム抽選
+    function weightedSample(items, count) {
+      const pool = items.map(it => ({ ...it }));
+      const selected = [];
+      while (selected.length < count && pool.length > 0) {
+        const totalWeight = pool.reduce((sum, x) => sum + x.weight, 0);
+        let r = Math.random() * totalWeight;
+        let pickIdx = 0;
+        for (let i = 0; i < pool.length; i++) {
+          r -= pool[i].weight;
+          if (r <= 0) {
+            pickIdx = i;
+            break;
+          }
+        }
+        selected.push(pool[pickIdx].word);
+        pool.splice(pickIdx, 1);
+      }
+      // 最後にシャッフル
+      for (let i = selected.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [selected[i], selected[j]] = [selected[j], selected[i]];
+      }
+      return selected;
+    }
+
+    function startQuizSession({ unitId, count, filterMode, selectedStatuses, explicitWords = null }) {
+      const isReview = Boolean(explicitWords);
+
+      // 通常セット開始時のみ元の出題設定（baseQuizConfig）を保存する
+      if (!isReview) {
+        baseQuizConfig = {
+          unitId,
+          count,
+          filterMode,
+          selectedStatuses: [...(selectedStatuses || [])],
+        };
+      }
+
+      const activeConfig = baseQuizConfig || {
+        unitId,
+        count,
+        filterMode,
+        selectedStatuses: [...(selectedStatuses || [])],
+      };
+
+      let queue = [];
+      if (isReview) {
+        queue = [...explicitWords];
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [queue[i], queue[j]] = [queue[j], queue[i]];
+        }
+      } else {
+        const allWords = getAllWords();
+        const scoped = activeConfig.unitId === 'all'
+          ? allWords
+          : allWords.filter(w => w.unitId === activeConfig.unitId);
+        if (scoped.length === 0) {
+          showToast('このユニットに単語がありません');
+          return;
+        }
+
+        if (activeConfig.filterMode === 'custom') {
+          const allowed = new Set(activeConfig.selectedStatuses);
+          const candidates = scoped.filter(w => {
+            const p = getWordProgress(w.id);
+            if (allowed.has(p.status)) return true;
+            if (allowed.has('recovered') && p.status === 'maru' && (p.weakOrigin === 'x' || p.weakOrigin === 't')) {
+              return true;
+            }
+            return false;
+          });
+          if (candidates.length === 0) {
+            showToast('指定されたステータスの単語がありません');
+            return;
+          }
+          queue = weightedSample(
+            candidates.map(w => ({ word: w, weight: 10 })),
+            Math.min(activeConfig.count, candidates.length)
+          );
+        } else {
+          // おまかせ（忘却曲線＆重み付け：× > △ > 未学習 > ×→〇 > △→〇 > 一発〇）
+          const now = Date.now();
+          const pool = [];
+
+          for (const w of scoped) {
+            const p = getWordProgress(w.id);
+            const isDue = !p.nextReviewAt || p.nextReviewAt <= now;
+            let weight = 25;
+
+            if (p.status === 'x') {
+              weight = 100;
+            } else if (p.status === 'tri') {
+              weight = 40;
+            } else if (p.status === 'unseen') {
+              weight = 25;
+            } else if (p.status === 'maru') {
+              if (p.weakOrigin === 'x') {
+                weight = isDue ? 18 : 3;
+              } else if (p.weakOrigin === 't') {
+                weight = isDue ? 12 : 1.5;
+              } else {
+                weight = isDue ? 5 : 0.2;
+              }
+            }
+
+            pool.push({ word: w, weight });
+          }
+
+          queue = weightedSample(pool, Math.min(activeConfig.count, pool.length));
+        }
+      }
+
+      quizState = {
+        unitId: activeConfig.unitId,
+        queue,
+        index: 0,
+        revealed: false,
+        history: [],
+        filterMode: activeConfig.filterMode,
+        selectedStatuses: [...(activeConfig.selectedStatuses || [])],
+        count: queue.length,
+        isReview,
+      };
+      renderQuiz();
+    }
+
+    // -------------------------------------------------------------------------
+    // 4-4. セルフジャッジ式クイズ画面
+    // -------------------------------------------------------------------------
+    function renderQuiz() {
+      currentView = 'quiz';
+      if (quizState.index >= quizState.queue.length) {
+        renderQuizResult();
+        return;
+      }
+
+      document.body.classList.add('in-quiz');
+      const word = quizState.queue[quizState.index];
+      const total = quizState.queue.length;
+      const currentNum = quizState.index + 1;
+      const pct = ((currentNum - 1) / total) * 100;
+      const showFrontPhrase = state.settings.showFrontPhrase;
+      const currentProgress = getWordProgress(word.id);
+      const nextMaruPreview = getMaruIntervalDays(currentProgress);
+
+      document.getElementById('mainView').innerHTML = `
+        <div class="quiz-shell fade-in">
+          <!-- 上部進捗バー＆コントロール -->
+          <div class="shrink-0 mb-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <button onclick="renderHome()" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 whitespace-nowrap">✕ 終了</button>
+              <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">${currentNum} / ${total}</div>
+              <button onclick="undoLastQuizAnswer()" ${quizState.history.length === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${quizState.history.length === 0 ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed' : 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50'}">
+                ↩ 1つ戻す
+              </button>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div style="width:${pct}%" class="h-full bg-indigo-600 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <!-- フラッシュカード本体（残り高さに自動伸縮・表面タップで解答表示） -->
+          <div onclick="if(!quizState.revealed) revealQuizAnswer()" class="quiz-card-area bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-center ${!quizState.revealed ? 'cursor-pointer active:scale-[0.995] transition' : ''}">
+            <div class="text-center my-auto py-2">
+              <div class="mb-2.5">${posBadgeHtml(word.pos)}</div>
+              <div class="quiz-word-text font-extrabold tracking-tight text-slate-900 dark:text-white break-words">
+                ${escapeHtml(word.word)}
+              </div>
+              ${showFrontPhrase && word.phraseEn ? `
+                <div class="mt-3 text-sm sm:text-base font-medium text-indigo-600 dark:text-indigo-400">
+                  ${escapeHtml(word.phraseEn)}
+                </div>
+              ` : ''}
+
+              ${quizState.revealed ? `
+                <!-- 裏：日本語訳＆フレーズ -->
+                <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 fade-in">
+                  ${currentProgress.status === 'maru' ? `
+                    <div class="mb-1.5 flex justify-center">
+                      ${maruOriginBadgeHtml(currentProgress)}
+                    </div>
+                  ` : ''}
+                  <div class="text-xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                    ${escapeHtml(word.meaning)}
+                  </div>
+                  ${word.phraseEn ? `
+                    <div class="mt-3 p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-left">
+                      <div class="text-xs sm:text-base font-bold text-indigo-700 dark:text-indigo-300">${escapeHtml(word.phraseEn)}</div>
+                      ${word.phraseJa ? `<div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(word.phraseJa)}</div>` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+              ` : `
+                <div class="mt-6 text-xs font-medium text-slate-400">
+                  カードをタップして答えを表示
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- 下部アクションエリア（常に画面下端に収まる） -->
+          <div class="quiz-footer">
+            ${!quizState.revealed ? `
+              <div class="flex justify-end">
+                <button onclick="revealQuizAnswer()" class="w-full sm:w-auto sm:min-w-[220px] h-[54px] sm:h-[58px] px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-extrabold text-base shadow-md transition">
+                  答えを見る
+                </button>
+              </div>
+              <div class="hidden sm:block text-center text-[11px] text-slate-400 mt-1.5">
+                ショートカット: Space / Enter で答えを見る
+              </div>
+            ` : `
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="judgeQuizAnswer('x')" class="h-[58px] sm:h-[64px] px-2 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-[0.97] text-white shadow-md transition flex flex-col items-center justify-center">
+                  <span class="text-xl font-extrabold leading-none">×</span>
+                  <span class="text-[11px] font-bold mt-1 opacity-95 whitespace-nowrap">分からない</span>
+                </button>
+                <button onclick="judgeQuizAnswer('tri')" class="h-[58px] sm:h-[64px] px-2 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.97] text-white shadow-md transition flex flex-col items-center justify-center">
+                  <span class="text-xl font-extrabold leading-none">△</span>
+                  <span class="text-[11px] font-bold mt-1 opacity-95 whitespace-nowrap">惜しい</span>
+                </button>
+                <button onclick="judgeQuizAnswer('maru')" class="h-[58px] sm:h-[64px] px-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.97] text-white shadow-md transition flex flex-col items-center justify-center">
+                  <span class="text-xl font-extrabold leading-none">〇</span>
+                  <span class="text-[11px] font-bold mt-1 opacity-95 whitespace-nowrap">完璧(${nextMaruPreview.intervalDays}日後)</span>
+                </button>
+              </div>
+              <div class="hidden sm:block text-center text-[11px] text-slate-400 mt-1.5">
+                ショートカット: 1 / ← (×)　・　2 / ↓ (△)　・　3 / → (〇)
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function revealQuizAnswer() {
+      if (currentView !== 'quiz' || quizState.revealed) return;
+      quizState.revealed = true;
+      renderQuiz();
+    }
+
+    function judgeQuizAnswer(status) {
+      if (currentView !== 'quiz' || !quizState.revealed) return;
+      const word = quizState.queue[quizState.index];
+      const prevProgress = updateWordStatus(word.id, status, true);
+      quizState.history.push({ word, prevProgress, chosenStatus: status });
+      quizState.index++;
+      quizState.revealed = false;
+      renderQuiz();
+    }
+
+    function undoLastQuizAnswer() {
+      if (currentView !== 'quiz' || quizState.history.length === 0) return;
+      const last = quizState.history.pop();
+      // 進捗を直前に復元（everStruggled / weakOrigin もそのまま復元）
+      state.progress[last.word.id] = { ...last.prevProgress };
+      const todayKey = getTodayKey();
+      if (state.stats.dailyCounts[todayKey] > 0) {
+        state.stats.dailyCounts[todayKey]--;
+      }
+      saveState();
+      quizState.index = Math.max(0, quizState.index - 1);
+      quizState.revealed = false;
+      renderQuiz();
+      showToast('1問前に戻しました');
+    }
+
+    // PCキーボードショートカット
+    document.addEventListener('keydown', (e) => {
+      if (currentView !== 'quiz') return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      if (!quizState.revealed) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          revealQuizAnswer();
+        }
+      } else {
+        if (e.key === '1' || e.code === 'ArrowLeft') {
+          e.preventDefault();
+          judgeQuizAnswer('x');
+        } else if (e.key === '2' || e.code === 'ArrowDown') {
+          e.preventDefault();
+          judgeQuizAnswer('tri');
+        } else if (e.key === '3' || e.code === 'ArrowRight') {
+          e.preventDefault();
+          judgeQuizAnswer('maru');
+        }
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 4-5. クイズ結果画面
+    // -------------------------------------------------------------------------
+    function renderQuizResult() {
+      currentView = 'result';
+      document.body.classList.remove('in-quiz');
+      const maruCount = quizState.history.filter(h => h.chosenStatus === 'maru').length;
+      const triCount = quizState.history.filter(h => h.chosenStatus === 'tri').length;
+      const xCount = quizState.history.filter(h => h.chosenStatus === 'x').length;
+      const weakWords = quizState.history.filter(h => h.chosenStatus === 'x' || h.chosenStatus === 'tri').map(h => h.word);
+
+      // 次の通常セットで使う設定（常に baseQuizConfig を優先し、復習の問数に引っ張られない）
+      const nextConfig = baseQuizConfig || {
+        unitId: quizState.unitId,
+        count: state.settings.quizCount || 10,
+        filterMode: quizState.filterMode,
+        selectedStatuses: [...(quizState.selectedStatuses || [])],
+      };
+      const allWords = getAllWords();
+      const scoped = nextConfig.unitId === 'all'
+        ? allWords
+        : allWords.filter(w => w.unitId === nextConfig.unitId);
+      const availableCount = nextConfig.filterMode === 'custom'
+        ? scoped.filter(w => nextConfig.selectedStatuses.includes(getWordProgress(w.id).status)).length
+        : scoped.length;
+      const nextCount = availableCount > 0
+        ? Math.min(nextConfig.count, availableCount)
+        : nextConfig.count;
+      const anotherSetLabel = quizState.isReview
+        ? `通常セット（${nextCount}問）`
+        : `もう1セット（${nextCount}問）`;
+
+      const listHtml = quizState.history.map(h => `
+        <div class="flex items-center justify-between gap-3 py-3 border-b border-slate-100 dark:border-slate-800 last:border-none">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm sm:text-base">${escapeHtml(h.word.word)}</span>
+              ${posBadgeHtml(h.word.pos)}
+            </div>
+            <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">${escapeHtml(h.word.meaning)}</div>
+          </div>
+          <div class="shrink-0">${statusBadgeHtml(h.chosenStatus)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('mainView').innerHTML = `
+        <div class="space-y-4 fade-in">
+          <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 text-center shadow-xs">
+            <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">${quizState.isReview ? '復習完了' : 'セット完了'}</div>
+            <h2 class="text-2xl font-extrabold mb-4">${quizState.history.length}問の学習を終えました</h2>
+
+            <div class="grid grid-cols-3 gap-2.5 mb-5">
+              <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50">
+                <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">〇 完璧</div>
+                <div class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-200 mt-0.5">${maruCount}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50">
+                <div class="text-xs font-bold text-amber-700 dark:text-amber-300">△ 惜しい</div>
+                <div class="text-2xl font-extrabold text-amber-700 dark:text-amber-200 mt-0.5">${triCount}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50">
+                <div class="text-xs font-bold text-rose-700 dark:text-rose-300">× 不明</div>
+                <div class="text-2xl font-extrabold text-rose-700 dark:text-rose-200 mt-0.5">${xCount}</div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              ${weakWords.length > 0 ? `
+                <button id="retryWeakBtn" class="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow-sm transition">
+                  今回の×・△（${weakWords.length}語）だけすぐ復習する
+                </button>
+              ` : ''}
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="anotherSetBtn" class="py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+                  ${anotherSetLabel}
+                </button>
+                <button onclick="renderHome()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-sm transition">
+                  ホームへ戻る
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">今回解いた単語一覧</h3>
+            <div>${listHtml}</div>
+          </section>
+        </div>
+      `;
+
+      const retryBtn = document.getElementById('retryWeakBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => {
+          startQuizSession({
+            unitId: nextConfig.unitId,
+            count: weakWords.length,
+            filterMode: nextConfig.filterMode,
+            selectedStatuses: nextConfig.selectedStatuses,
+            explicitWords: weakWords,
+          });
+        });
+      }
+
+      document.getElementById('anotherSetBtn').addEventListener('click', () => {
+        startQuizSession({
+          unitId: nextConfig.unitId,
+          count: nextConfig.count,
+          filterMode: nextConfig.filterMode,
+          selectedStatuses: nextConfig.selectedStatuses,
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 4-6. 単語追加・CSV読み込み・データ管理画面
+    // -------------------------------------------------------------------------
+    let manageTab = 'add'; // 'add' | 'csv' | 'list' | 'backup'
+    let parsedCsvRows = [];
+
+    function renderManage(tab = manageTab) {
+      currentView = 'manage';
+      document.body.classList.remove('in-quiz');
+      manageTab = tab;
+      const units = getAllUnits();
+      const unitOptions = units.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+
+      const tabBtn = (id, label) => `
+        <button onclick="renderManage('${id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition ${
+          manageTab === id
+            ? 'bg-indigo-600 text-white shadow-xs'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }">${label}</button>
+      `;
+
+      let bodyHtml = '';
+
+      if (manageTab === 'add') {
+        bodyHtml = `
+          <form id="manualAddForm" class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 space-y-3.5">
+            <h3 class="text-sm font-extrabold">単語を1語追加</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">追加先ユニット</label>
+              <div class="flex gap-2">
+                <select id="addUnitSelect" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                  ${unitOptions}
+                </select>
+                <button type="button" onclick="createCustomUnitPrompt()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold shrink-0">＋新ユニット</button>
+              </div>
+              <div id="newUnitInlineBox" class="hidden mt-2 flex gap-2">
+                <input id="newUnitNameInput" type="text" placeholder="例：マイ苦手単語帳" class="flex-1 px-3 py-2 rounded-xl border border-indigo-400 bg-white dark:bg-slate-800 text-sm" />
+                <button type="button" onclick="saveNewCustomUnit()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">作成</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-500 mb-1">英単語 *</label>
+                <input id="addWordEn" type="text" required placeholder="例: reimburse" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">品詞</label>
+                <select id="addWordPos" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                  <option value="名">名</option>
+                  <option value="動">動</option>
+                  <option value="形">形</option>
+                  <option value="副">副</option>
+                  <option value="前">前</option>
+                  <option value="接">接</option>
+                  <option value="他">他</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">日本語訳 *</label>
+              <input id="addWordJa" type="text" required placeholder="例: 払い戻す、精算する" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">TOEIC風 英語フレーズ（任意）</label>
+              <input id="addPhraseEn" type="text" placeholder="例: reimburse travel expenses" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">フレーズ日本語訳（任意）</label>
+              <input id="addPhraseJa" type="text" placeholder="例: 出張費を精算する" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-sm transition">
+              この単語を追加する
+            </button>
+          </form>
+        `;
+      } else if (manageTab === 'csv') {
+        bodyHtml = `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div>
+              <h3 class="text-sm font-extrabold mb-1">CSV / テキスト一括読み込み</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                形式: <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">単語,品詞,意味,英語フレーズ,フレーズ訳</code><br/>
+                ※ <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">単語,意味</code> だけの2列CSVも自動で取り込めます。
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">取り込み先ユニット</label>
+                <select id="csvUnitSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                  ${unitOptions}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">重複単語の扱い</label>
+                <select id="csvDupMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                  <option value="skip">スキップ（既存を優先）</option>
+                  <option value="overwrite">上書き更新する</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">CSVファイルを選択</label>
+              <input id="csvFileInput" type="file" accept=".csv,.txt" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 dark:file:bg-indigo-950/60 dark:file:text-indigo-300" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">または直接ペースト</label>
+              <textarea id="csvTextArea" rows="5" placeholder="negotiate,動,交渉する,negotiate a contract,契約を交渉する&#10;itinerary,旅程表" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <button type="button" onclick="previewCsvImport()" class="w-full py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-xs">
+              プレビューを確認する
+            </button>
+
+            <div id="csvPreviewBox" class="hidden space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800"></div>
+          </div>
+        `;
+      } else if (manageTab === 'list') {
+        const customWords = state.customWords || [];
+        bodyHtml = `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold">追加したカスタム単語（${customWords.length}語）</h3>
+            </div>
+            ${customWords.length === 0
+              ? `<p class="text-xs text-slate-400 py-6 text-center">まだカスタム単語は追加されていません。</p>`
+              : `<div class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${customWords.map(w => `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="font-bold text-sm">${escapeHtml(w.word)}</span>
+                          ${posBadgeHtml(w.pos)}
+                        </div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(w.meaning)}</div>
+                      </div>
+                      <div class="flex gap-1.5 shrink-0">
+                        <button onclick="openEditWordModal('${w.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">編集</button>
+                        <button onclick="deleteCustomWord('${w.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold">削除</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+        `;
+      } else if (manageTab === 'backup') {
+        bodyHtml = `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div>
+              <h3 class="text-sm font-extrabold mb-1">バックアップ（JSON）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">学習履歴・カスタム単語・設定をJSONファイルで保存・復元できます。</p>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="exportBackupJson()" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">⬇ バックアップ保存</button>
+                <label class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-bold cursor-pointer">
+                  ⬆ バックアップ復元
+                  <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+              <h3 class="text-sm font-extrabold text-rose-600 mb-1">学習履歴のリセット</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">すべての〇/△/×判定と学習日数を初期化します（追加したカスタム単語は残ります）。</p>
+              <button onclick="confirmResetProgress()" class="px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-bold">
+                学習履歴をすべてリセット
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('mainView').innerHTML = `
+        <div class="space-y-4 fade-in">
+          <div class="flex items-center justify-between">
+            <button onclick="renderHome()" class="px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-bold">← ホーム</button>
+            <h2 class="text-sm font-extrabold">単語追加・データ管理</h2>
+            <div class="w-14"></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex gap-1">
+            ${tabBtn('add', '手動追加')}
+            ${tabBtn('csv', 'CSV読込')}
+            ${tabBtn('list', '追加済一覧')}
+            ${tabBtn('backup', 'バックアップ')}
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+
+      // イベントバインド
+      const manualForm = document.getElementById('manualAddForm');
+      if (manualForm) {
+        manualForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const unitId = document.getElementById('addUnitSelect').value;
+          const word = document.getElementById('addWordEn').value.trim();
+          const pos = document.getElementById('addWordPos').value;
+          const meaning = document.getElementById('addWordJa').value.trim();
+          const phraseEn = document.getElementById('addPhraseEn').value.trim();
+          const phraseJa = document.getElementById('addPhraseJa').value.trim();
+          if (!word || !meaning) return;
+
+          state.customWords.push({
+            id: 'cw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            unitId, word, pos, meaning, phraseEn, phraseJa, isCustom: true,
+          });
+          saveState();
+          showToast(`「${word}」を追加しました`);
+          manualForm.reset();
+        });
+      }
+
+      const csvFileInput = document.getElementById('csvFileInput');
+      if (csvFileInput) {
+        csvFileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            document.getElementById('csvTextArea').value = ev.target.result || '';
+            previewCsvImport();
+          };
+          reader.readAsText(file);
+        });
+      }
+    }
+
+    function createCustomUnitPrompt() {
+      document.getElementById('newUnitInlineBox').classList.toggle('hidden');
+      document.getElementById('newUnitNameInput').focus();
+    }
+
+    function saveNewCustomUnit() {
+      const name = document.getElementById('newUnitNameInput').value.trim();
+      if (!name) return;
+      const newUnit = {
+        id: 'cu_' + Date.now(),
+        name,
+        level: 'カスタム',
+        desc: '自分で作成した単語ユニット',
+      };
+      state.customUnits.push(newUnit);
+      saveState();
+      showToast(`ユニット「${name}」を作成しました`);
+      renderManage('add');
+      document.getElementById('addUnitSelect').value = newUnit.id;
+    }
+
+    // CSVパース（クォート対応＆2列〜5列自動判定）
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function previewCsvImport() {
+      const raw = (document.getElementById('csvTextArea').value || '').trim();
+      if (!raw) {
+        showToast('CSVテキストを入力してください');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const rows = [];
+      const validPos = new Set(['名', '動', '形', '副', '前', '接', '他']);
+
+      for (let i = 0; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        if (cols.length < 2) continue;
+        // ヘッダー行らしきものをスキップ
+        if (i === 0 && /^(word|英単語|単語)$/i.test(cols[0])) continue;
+
+        let word = cols[0], pos = '他', meaning = '', phraseEn = '', phraseJa = '';
+        if (cols.length === 2) {
+          meaning = cols[1];
+        } else if (validPos.has(cols[1])) {
+          pos = cols[1];
+          meaning = cols[2] || '';
+          phraseEn = cols[3] || '';
+          phraseJa = cols[4] || '';
+        } else {
+          meaning = cols[1];
+          phraseEn = cols[2] || '';
+          phraseJa = cols[3] || '';
+        }
+        if (word && meaning) {
+          rows.push({ word, pos, meaning, phraseEn, phraseJa });
+        }
+      }
+
+      parsedCsvRows = rows;
+      const box = document.getElementById('csvPreviewBox');
+      box.classList.remove('hidden');
+
+      if (rows.length === 0) {
+        box.innerHTML = `<p class="text-xs text-rose-500 font-semibold">取り込める行が見つかりませんでした。形式を確認してください。</p>`;
+        return;
+      }
+
+      const previewHtml = rows.slice(0, 5).map(r => `
+        <div class="text-xs py-1 border-b border-slate-100 dark:border-slate-800 last:border-none">
+          <span class="font-bold">${escapeHtml(r.word)}</span> [${escapeHtml(r.pos)}] — ${escapeHtml(r.meaning)}
+          ${r.phraseEn ? `<div class="text-[11px] text-slate-400">${escapeHtml(r.phraseEn)} / ${escapeHtml(r.phraseJa)}</div>` : ''}
+        </div>
+      `).join('');
+
+      box.innerHTML = `
+        <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">プレビュー：全 ${rows.length} 語（先頭最大5件を表示）</div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">${previewHtml}</div>
+        <button type="button" onclick="executeCsvImport()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-sm">
+          ${rows.length}語をインポートする
+        </button>
+      `;
+    }
+
+    function executeCsvImport() {
+      const unitId = document.getElementById('csvUnitSelect').value;
+      const dupMode = document.getElementById('csvDupMode').value;
+      const allWords = getAllWords();
+      const existingByLower = new Map(allWords.map(w => [w.word.toLowerCase(), w]));
+
+      let added = 0, updated = 0, skipped = 0;
+
+      for (const r of parsedCsvRows) {
+        const key = r.word.toLowerCase();
+        const existing = existingByLower.get(key);
+        if (existing) {
+          if (dupMode === 'skip') {
+            skipped++;
+            continue;
+          } else {
+            if (existing.isCustom) {
+              const target = state.customWords.find(w => w.id === existing.id);
+              if (target) Object.assign(target, r);
+            } else {
+              state.editedBuiltins[existing.id] = { ...r };
+            }
+            updated++;
+          }
+        } else {
+          const newW = {
+            id: 'cw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            unitId,
+            ...r,
+            isCustom: true,
+          };
+          state.customWords.push(newW);
+          existingByLower.set(key, newW);
+          added++;
+        }
+      }
+
+      saveState();
+      showToast(`完了：追加${added}語 / 更新${updated}語 / スキップ${skipped}語`);
+      parsedCsvRows = [];
+      renderManage('list');
+    }
+
+    function deleteCustomWord(wordId) {
+      showConfirm('単語を削除', 'このカスタム単語を削除しますか？', () => {
+        state.customWords = state.customWords.filter(w => w.id !== wordId);
+        delete state.progress[wordId];
+        saveState();
+        showToast('削除しました');
+        renderManage('list');
+      });
+    }
+
+    // 単語編集モーダル
+    function openEditWordModal(wordId) {
+      const w = getAllWords().find(x => x.id === wordId);
+      if (!w) return;
+      document.getElementById('editWordId').value = w.id;
+      document.getElementById('editWordEn').value = w.word;
+      document.getElementById('editWordPos').value = w.pos;
+      document.getElementById('editWordJa').value = w.meaning;
+      document.getElementById('editWordPhraseEn').value = w.phraseEn || '';
+      document.getElementById('editWordPhraseJa').value = w.phraseJa || '';
+
+      const modal = document.getElementById('editWordModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditWordModal() {
+      const modal = document.getElementById('editWordModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('editWordForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editWordId').value;
+      const updated = {
+        word: document.getElementById('editWordEn').value.trim(),
+        pos: document.getElementById('editWordPos').value,
+        meaning: document.getElementById('editWordJa').value.trim(),
+        phraseEn: document.getElementById('editWordPhraseEn').value.trim(),
+        phraseJa: document.getElementById('editWordPhraseJa').value.trim(),
+      };
+      const customIdx = state.customWords.findIndex(w => w.id === id);
+      if (customIdx >= 0) {
+        state.customWords[customIdx] = { ...state.customWords[customIdx], ...updated };
+      } else {
+        state.editedBuiltins[id] = updated;
+      }
+      saveState();
+      closeEditWordModal();
+      showToast('単語を更新しました');
+      if (currentView === 'input') renderInputMode();
+      else if (currentView === 'manage') renderManage('list');
+    });
+
+    // バックアップ（JSONエクスポート／インポート）
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `toeic_vocab_backup_${getTodayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップを保存しました');
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!imported || typeof imported !== 'object' || !imported.progress) {
+            throw new Error('Invalid format');
+          }
+          state = {
+            ...structuredClone(DEFAULT_STATE),
+            ...imported,
+            settings: { ...DEFAULT_STATE.settings, ...(imported.settings || {}) },
+            stats: { ...DEFAULT_STATE.stats, ...(imported.stats || {}) },
+          };
+          saveState();
+          applyTheme();
+          showToast('バックアップを復元しました');
+          renderHome();
+        } catch (err) {
+          showToast('無効なバックアップファイルです');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetProgress() {
+      showConfirm('学習履歴のリセット', 'すべての〇/△/×判定と学習記録をリセットします。よろしいですか？', () => {
+        state.progress = {};
+        state.stats = { dailyCounts: {} };
+        saveState();
+        showToast('学習履歴をリセットしました');
+        renderHome();
+      });
+    }
+
+    // =========================================================================
+    // 5. 初期化
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (needsMigrationSave) {
+        saveState();
+        needsMigrationSave = false;
+      }
+      applyTheme();
+      renderHome();
+    });
+  </script>
+</body>
+</html>
